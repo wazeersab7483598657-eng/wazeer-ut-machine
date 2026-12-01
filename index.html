@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wazeer’s UT Machine</title>
+<meta name="theme-color" content="#101315">
+<meta name="application-name" content="UT Machine">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="Ultrasonic flaw detector training simulator">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='112' fill='%232c3135'/><rect x='64' y='96' width='384' height='256' rx='24' fill='%23070b0e'/><path d='M84 330 L110 200 L124 326 L190 322 L210 150 L232 320 L300 318 L316 250 L332 318 L440 316' fill='none' stroke='%235fd14e' stroke-width='14' stroke-linejoin='round' stroke-linecap='round'/><rect x='64' y='384' width='384' height='32' rx='16' fill='%232bb2e6'/></svg>">
+<style>
+:root{--bg:#e4e6e8;--tx:#1c2024;--mut:#59636c;--card:#fff;--bd:#c3c8cc;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101315;--tx:#e8ecef;--mut:#9aa5ae;--card:#1b2024;--bd:#333b41}}
+:root[data-theme="dark"]{--bg:#101315;--tx:#e8ecef;--mut:#9aa5ae;--card:#1b2024;--bd:#333b41}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.app{max-width:920px;margin:0 auto;padding:10px}
+.hd{display:flex;justify-content:space-between;align-items:center;margin:2px 2px 10px;flex-wrap:wrap;gap:6px}
+.hd h1{font-size:17px;font-weight:600;margin:0;letter-spacing:.2px}
+.hd small{display:block;font-size:12px;color:var(--mut);font-weight:400;margin-top:1px}
+.gear{background:var(--card);border:1px solid var(--bd);color:var(--tx);border-radius:10px;min-width:44px;min-height:44px;font-size:20px;cursor:pointer}
+.set{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin-bottom:10px;font-size:14px}
+.set[hidden],.lab[hidden]{display:none}.lab{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin-bottom:10px;font-size:14px}.lab label{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:42px}.lab select{flex:1;max-width:58%;min-height:40px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:14px}.lab input[type=range]{flex:1;accent-color:#3a9d3a}.lab b{min-width:70px;text-align:right;font-weight:500}.lab p{margin:6px 0 0;color:var(--mut);font-size:12.5px;line-height:1.5}.hd div{display:flex;gap:8px}
+.set label{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:40px}
+.set input[type=range]{flex:1;accent-color:#3a9d3a}
+.set button{min-height:44px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);padding:0 14px;font-size:14px;cursor:pointer}
+.set p{margin:6px 0 0;color:var(--mut);font-size:12.5px;line-height:1.5}
+.dev{background:#2c3135;border-radius:18px;padding:10px 10px 12px;box-shadow:0 2px 0 #14181a,0 8px 22px rgba(0,0,0,.28);display:grid;gap:10px;grid-template-areas:"led led" "mid mid" "kl kr" "ft ft";grid-template-columns:1fr 76px}
+.led{grid-area:led;display:flex;gap:14px;justify-content:center;font-size:11px;color:#aeb4b8}
+.led span{display:flex;flex-direction:column;align-items:center;gap:3px}
+.led i{display:block;width:26px;height:8px;border-radius:5px;background:#d7dadc}
+.mid{grid-area:mid;background:#1b1f22;border-radius:10px;padding:7px;position:relative}
+#fpsv{position:absolute;top:11px;left:11px;font:600 11px/1 ui-monospace,Menlo,monospace;color:#7dff9c;background:rgba(0,0,0,.6);padding:3px 6px;border-radius:4px;pointer-events:none}#fpsv[hidden]{display:none}
+#spl{position:fixed;inset:0;z-index:99;background:#101315;color:#e8ecef;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .4s}#spl svg{width:96px;height:96px}#spl b{font-size:20px;letter-spacing:.3px}#spl small{color:#9aa5ae;font-size:12px}
+@media print{#spl{display:none}}
+.ab{border-top:1px solid var(--bd);padding-top:8px}
+.set select{min-height:40px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);padding:0 8px;font-size:14px}
+canvas{display:block;width:100%;aspect-ratio:4/3;border-radius:4px;background:#0a0f14}
+.pb{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:6px}.bench{touch-action:none;margin-top:6px;border-radius:6px;background:#2a3034}.bench:empty{display:none}.bench svg{display:block}
+.kl{grid-area:kl;background:#b8bcbf;border-radius:12px;padding:8px;display:grid;gap:8px;align-content:start}
+.kr{grid-area:kr;background:#b8bcbf;border-radius:12px;padding:8px 6px;display:grid;gap:6px;align-content:start}
+.nav{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.k{position:relative;border:0;border-radius:9px;background:#8d9195;color:#14181a;min-height:46px;padding:14px 2px 2px;font:700 12px/1.1 "Roboto Condensed","Arial Narrow",system-ui,sans-serif;cursor:pointer;box-shadow:inset 0 -3px 0 rgba(0,0,0,.28);touch-action:manipulation}
+.k:active,.k.dn{transform:translateY(2px);box-shadow:inset 0 -1px 0 rgba(0,0,0,.28)}
+.k i{position:absolute;top:2px;left:0;right:0;font:600 8.5px/1 "Roboto Condensed","Arial Narrow",system-ui,sans-serif;font-style:normal;color:#2a3035;letter-spacing:.2px}
+.k.g{background:#4fbf45;box-shadow:inset 0 -3px 0 rgba(0,0,0,.3)}
+.k.s{padding:2px;font-size:15px}
+.k.f2{color:#b36a00}
+.p{min-height:40px;padding-top:2px;font-size:11px;background:#a3a7ab}
+.ft{grid-area:ft;display:flex;justify-content:space-between;align-items:center;padding:0 4px}
+.brand{font:italic 800 17px/1 "Roboto Condensed","Arial Narrow",system-ui,sans-serif;color:#5fd14e;letter-spacing:.4px}
+.pw{width:48px;height:48px;border-radius:50%;border:2px solid #4a5258;background:#1d2124;color:#6fe05c;font-size:22px;cursor:pointer}
+.pw.on{box-shadow:0 0 10px #4fbf45}
+@media print{.hd,.dev,.set,#lab,#pnl{display:none!important}#rpt{display:block!important;border:0!important}}
+@media (orientation:landscape) and (min-width:700px){.app{max-width:1100px}.dev{grid-template-areas:"led led led" "kl mid kr" "ft ft ft";grid-template-columns:180px 1fr 80px}}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<div id="spl"><svg viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#2c3135"/><rect x="64" y="96" width="384" height="256" rx="24" fill="#070b0e"/><path d="M84 330 L110 200 L124 326 L190 322 L210 150 L232 320 L300 318 L316 250 L332 318 L440 316" fill="none" stroke="#5fd14e" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/><rect x="64" y="384" width="384" height="32" rx="16" fill="#2bb2e6"/></svg><b>Wazeer’s UT Machine</b><small>Ultrasonic flaw detector trainer · v0.3.0</small></div>
+<div class="app">
+<div class="hd"><h1>Wazeer’s UT Machine<small>Ultrasonic flaw detector training</small></h1><div><button class="gear" id="eb" aria-label="Exam" style="font-size:13px">Exam</button><button class="gear" id="rb" aria-label="Report" style="font-size:13px">Report</button><button class="gear" id="pb" aria-label="Probes" style="font-size:13px">Probe</button><button class="gear" id="lb" aria-label="Signal lab" style="font-size:13px">Lab</button><button class="gear" id="gb" aria-label="App settings">⚙</button></div></div>
+<div class="set" id="set" hidden>
+<label>Key vibration<input type="checkbox" id="vib" checked></label>
+<label>Screen brightness<input type="range" id="bri" min="60" max="120" value="100"></label>
+<label>Saved files<b id="nf">0</b></label>
+<label>Screen refresh rate<span><select id="hz"><option value="0">Auto (match screen)</option><option value="30">30 Hz</option><option value="60">60 Hz</option><option value="72">72 Hz</option><option value="90">90 Hz</option><option value="120">120 Hz</option><option value="144">144 Hz</option></select> <button id="hzd">Detect</button></span></label>
+<label>Full HD sharp screen<input type="checkbox" id="hd" checked></label>
+<label>Show FPS<input type="checkbox" id="fpsb"></label>
+<label>Fullscreen<button id="fsb">Enter</button></label>
+<label>Keep screen on<input type="checkbox" id="wlk"></label>
+<p id="fsm"></p>
+<p id="dinfo"></p>
+<label>Saved settings and files<button id="rs">Reset</button></label>
+<p>Your settings and saved files stay on this phone. All five menu groups follow the EPOCH 650 manual. Files, templates, the report and the setup pages (menu 3/5) are live.</p>
+<p class="ab"><b>About</b><br>Wazeer’s UT Machine, version 0.3.0 (beta).<br>A training simulator for ultrasonic flaw detection. It is for practice only: it is not a certified instrument, and its readings must never be used for real inspection decisions.</p>
+</div>
+<div class="lab" id="lab" hidden><p><b style="text-align:left">Signal lab</b> Test piece: flat plate, straight probe. Change anything and watch the A-scan on the machine. Velocity, zero, pulser and receiver settings now live in the machine menus (NEXT key). Only the test piece stays here.</p><div id="lc"></div><p>Attenuation and grain values are typical numbers for training, not lab data. Instrument Velocity and Zero are the machine settings, the material is the real one. If they differ, the echoes show at the wrong distance.</p></div>
+<div class="lab" id="pnl" hidden><div id="pc"></div></div>
+<div class="lab" id="rpt" hidden></div>
+<div class="lab" id="exm" hidden></div>
+<div class="dev">
+<div class="led"><span><i></i>1</span><span><i></i>2</span><span><i></i>3</span></div>
+<div class="mid"><canvas id="cv" width="640" height="480" aria-label="Machine screen"></canvas><div id="fpsv" hidden></div>
+<div class="pb">
+<button class="k p" data-k="p0">P1</button><button class="k p" data-k="p1">P2</button><button class="k p" data-k="p2">P3</button><button class="k p" data-k="p3">P4</button><button class="k p" data-k="p4">P5</button><button class="k p" data-k="p5">P6</button><button class="k p" data-k="p6">P7</button>
+</div><div id="bench" class="bench"></div></div>
+<div class="kl">
+<div class="nav">
+<button class="k" data-k="db"><i>REF dB</i>dB</button>
+<button class="k g s" data-k="u">▲</button>
+<button class="k" data-k="save">SAVE</button>
+<button class="k g s" data-k="l">◀</button>
+<button class="k g s" data-k="ok">✓</button>
+<button class="k g s" data-k="r">▶</button>
+<button class="k s" data-k="frz">❄</button>
+<button class="k g s" data-k="d">▼</button>
+<button class="k s" data-k="esc">↺</button>
+</div>
+<div class="r2"><button class="k" data-k="gates"><i>AUTO XX%</i>GATES</button><button class="k" data-k="range"><i>DELAY</i>RANGE</button></div>
+<div class="r2"><button class="k f2" data-k="sec">2ND F</button><button class="k" data-k="peak"><i>PEAK HOLD</i>PEAK MEM</button></div>
+</div>
+<div class="kr">
+<button class="k" data-k="next"><i>FULL</i>NEXT</button>
+<button class="k p" data-k="f0">F1</button><button class="k p" data-k="f1">F2</button><button class="k p" data-k="f2">F3</button><button class="k p" data-k="f3">F4</button><button class="k p" data-k="f4">F5</button>
+</div>
+<div class="ft"><span class="brand">Wazeer’s UT Machine</span><button class="pw" id="pw" aria-label="Power">⏻</button></div>
+</div>
+</div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},cv=$('cv'),cx=cv.getContext('2d');
+var S={prog:{q:[],p:[]},pg:null,pi:0,cs:0,grid:1,thr:0,pcr:1,tpl:[null,null,null],idt:'Training',cur:-1,awb:60.7,awo:0,alen:0,dgo:0,ers:3,dgs:25,dga:60,dgg:60.7,dpts:[],don:0,dvw:0,dg0:60.7,cz:100,cv:200,ct:1,bk:1,bp:-5,pr:2,pw:0,ang:0,th:25,xv:0,prm:0,tk:0,xx:80,pmd:0,pls:1,fq:2.25,g2s:45,g2w:20,g2t:30,st1:1,st2:0,al1:0,al2:0,md1:10,md2:10,m1:0,m2:0,prf:1000,vel:5920,zero:0,on:false,bt:0,cpl:100,sw:0,ref:54.7,scan:6.0,range:158.54,delay:0,step:0.1,g1s:15,g1w:20,g1t:40,dac:0,grp:0,sel:null,sec:false,frz:false,pm:false,ph:false,full:false,fs:0,files:[],fid:1,vib:true,bri:100,toast:'',tt:0};
+var STEPS=[0.1,0.5,1,2,6,12];
+try{var L=JSON.parse(localStorage.getItem('wut2')||'{}');for(var k in L)if(k in S)S[k]=L[k]}catch(e){}
+S.on=false;S.bt=0;S.sel=null;S.sec=false;S.toast='';S.tt=0;S.frz=false;S.full=false;S.pm=false;S.ph=false;
+function mkg(f,m){return{f:f,m:m,get p(){return this.m[S.fs]||[]}}}
+function f2(v){return v.toFixed(2)}
+var PI={vel:{t:'S',a:635,b:15240,s:10,d:0,u:' m/s'},zero:{t:'S',a:0,b:750,s:.05,d:2,u:' µs'},prf:{t:'S',a:10,b:2000,s:10,d:0,u:' Hz'},en:{t:'E',o:['100 V','200 V','300 V','400 V']},dmp:{t:'E',o:['400 Ω','200 Ω','100 Ω','50 Ω']},rc:{t:'E',o:['Full','Pos','Neg']},fl:{t:'E',o:['Broad','1 MHz','2.25 MHz','5 MHz','10 MHz']},rj:{t:'E',a:0,b:80,s:1,d:0,u:' %'},g2s:{t:'S',a:0,b:3000,s:.5,d:2},g2w:{t:'S',a:.5,b:3000,s:.5,d:2},g2t:{t:'S',a:2,b:95,s:1,d:0,u:' %'},al1:{t:'S',o:['Off','Positive','Negative','Min Depth']},al2:{t:'S',o:['Off','Positive','Negative','Min Depth']},md1:{t:'S',a:0,b:3000,s:.5,d:1,u:' mm'},md2:{t:'S',a:0,b:3000,s:.5,d:1,u:' mm'},st1:{t:'S',o:['Off','On']},st2:{t:'S',o:['Off','On']},m1:{t:'S',o:['Peak','1stPeak','Edge','J-Flank']},m2:{t:'S',o:['Peak','1stPeak','Edge','J-Flank']}};
+function pf(id){var P=PI[id],v=(P.t=='E'?E:S)[id];return P.o?P.o[v]:v.toFixed(P.d)+(P.u||'')}
+var MEAS={g1:null,g2:null};
+function GM(s,w,t,m,N){var i1=Math.max(0,Math.ceil((s-S.delay)/S.range*(N-1))),i2=Math.min(N-1,Math.floor((s+w-S.delay)/S.range*(N-1))),bi=-1,bv=0;for(var i=i1;i<=i2;i++){if(tr[i]>=t){if(m>0){bi=i;bv=tr[i];break}if(tr[i]>bv){bv=tr[i];bi=i}}}return bi<0?null:{a:bv,sa:S.delay+bi/(N-1)*S.range}}
+function AL(g){if(!S['st'+g])return false;var q=S['al'+g],r=g==1?MEAS.g1:MEAS.g2;return q==1?!!r:q==2?!r:q==3?(!!r&&r.sa<S['md'+g]):false}
+var pct=function(v){return v.toFixed(0)+' %'};
+var GRP1=mkg(['Basic','Pulser','Rcvr','Auto Cal',''],[[{l:'Gain Step',id:'step',fm:function(v){return v.toFixed(1)}},{l:'Velocity',id:'vel'},{l:'Range',id:'range',fm:f2},{l:'Zero',id:'zero'},{l:'Delay',id:'delay',fm:f2},{},{}],[{l:'PRF',id:'prf'},{l:'Energy',id:'en'},{l:'Damping',id:'dmp'},{l:'Test Mode',tx:'Pulse Echo'},{l:'Pulser',tx:'Square'},{},{}],[{l:'Filter',id:'fl'},{l:'Rect',id:'rc'},{l:'Reject',id:'rj'},{},{},{},{}],[]]);
+var GRP2=mkg(['Gate 1','Gate 2','Setup','',''],[[A2('Zoom',function(){zoomg(1)}),{l:'Start',id:'g1s',fm:f2},{l:'Width',id:'g1w',fm:f2},{l:'Level',id:'g1t',fm:pct},{l:'Alarm',id:'al1'},{l:'Min Depth',id:'md1'},{l:'Status',id:'st1'}],[A2('Zoom',function(){zoomg(2)}),{l:'Start',id:'g2s'},{l:'Width',id:'g2w'},{l:'Level',id:'g2t'},{l:'Alarm',id:'al2'},{l:'Min Depth',id:'md2'},{l:'Status',id:'st2'}],[{l:'G1 Mode',id:'m1'},{l:'G2 Mode',id:'m2'},{},{},{},{},{}]]);
+var env=[],tr=[],hits=[],G=[GRP1,GRP2,{f:[],p:[]},
+{f:['DAC/\nTCG','DGS/\nAVG','AWS','API 5UE','Template'],p:[{l:'DAC Gain',id:'dac',fm:function(v){return v.toFixed(1)+' dB'}},{l:'View',tx:'DAC'},{},{l:'Gain Step',id:'step',fm:function(v){return v.toFixed(1)}},{l:'G1 Start',id:'g1s',fm:function(v){return v.toFixed(2)}},{l:'Edit',bt:1},{l:'Setup',bt:1}]},
+{f:[],p:[]}];
+function save(){try{localStorage.setItem('wut2',JSON.stringify(S,function(k,v){return k=='files'?undefined:v}))}catch(e){}}
+function say(m){S.toast=m;S.tt=performance.now()+1700}
+function cl(v,a,b){return Math.max(a,Math.min(b,v))}
+function pad(n){return ('0000'+n).slice(-4)}
+function adj(d,c){
+var s=S.sel;if(!s)return;var m=c?10:1;
+if(s=='gain')S.scan=cl(S.scan+d*S.step*m,-S.ref,110-S.ref);
+else if(s=='ref')S.ref=cl(S.ref+d*S.step*m,0,110);
+else if(s=='range')S.range=cl(+(S.range*(1+d*(c?.1:.02))).toFixed(2),3.36,13388);
+else if(s=='delay')S.delay=cl(S.delay+d*m,0,1000);
+else if(s=='g1s')S.g1s=cl(+(S.g1s+d*S.range/(c?20:200)).toFixed(2),0,S.range*3);
+else if(s=='g1w')S.g1w=cl(+(S.g1w+d*S.range/(c?20:200)).toFixed(2),0.5,S.range*3);
+else if(s=='g1t')S.g1t=cl(S.g1t+d*m,2,95);
+else if(s=='dac')S.dac=cl(+(S.dac+d*S.step*m).toFixed(1),-40,40);
+else if(s=='step'){var i=STEPS.indexOf(S.step);S.step=STEPS[cl(i+d,0,STEPS.length-1)]}
+else if(PI[s]){var P=PI[s],o=P.t=='E'?E:S;if(P.o)o[s]=cl(o[s]+d,0,P.o.length-1);else o[s]=cl(+(o[s]+d*P.s*(c?10:1)).toFixed(3),P.a,P.b)}
+save()}
+function press(k){
+if(k=='pw'){S.on=!S.on;S.bt=performance.now();S.sel=null;S.sec=false;S.pm=false;S.ph=false;env=[];$('pw').className='pw'+(S.on?' on':'');return}
+if(!S.on)return;
+if(S.pg){pgkey(k);return}
+var sec=S.sec;
+if(sec&&(k=='u'||k=='d')&&(S.sel=='gain'||S.sel=='ref')){var dbs=k=='u'?6:-6;if(S.sel=='gain')S.scan=cl(S.scan+dbs,-S.ref,110-S.ref);else S.ref=cl(S.ref+dbs,0,110);S.sec=false;save();return}
+if(k=='u')adj(1,1);else if(k=='d')adj(-1,1);else if(k=='r')adj(1,0);else if(k=='l')adj(-1,0);
+else if(k=='ok'){S.grp=(S.grp+1)%5;S.sel=null;S.fs=0;S.sec=false}
+else if(k=='esc'){S.sel=null;S.sec=false;S.full=false}
+else if(k=='db'){S.sel=sec?'ref':'gain';S.sec=false}
+else if(k=='range'){S.sel=sec?'delay':'range';S.sec=false}
+else if(k=='gates'){if(sec){auto();S.sec=false}else{var o=S.st2?['g1s','g1w','g1t','g2s','g2w','g2t']:['g1s','g1w','g1t'],i=o.indexOf(S.sel);S.sel=o[(i+1)%o.length]}}
+else if(k=='peak'){if(sec){S.ph=!S.ph;S.sec=false}else S.pm=!S.pm;if(!S.pm&&!S.ph)env=[];say(S.ph?'Peak Hold ON':S.pm?'Peak Mem ON':'Peak Mem OFF')}
+else if(k=='frz'){S.frz=!S.frz}
+else if(k=='save'){savRec()}
+else if(k=='sec'){S.sec=!S.sec}
+else if(k=='next'){if(sec){S.full=!S.full;S.sec=false}else{S.grp=(S.grp+1)%5;S.sel=null;S.fs=0}}
+else if(k[0]=='f'){var g=G[S.grp];if(!g.f.length){say('Menu '+(S.grp+1)+'/5 has no items');return}var i=+k[1];if(!g.f[i])return;S.fs=i;S.sel=null;if(S.grp==3&&i>0&&!(G[3].m&&G[3].m[i]&&G[3].m[i].length))say(g.f[i].replace('\n','')+' is not available in this trainer')}
+else if(k[0]=='p'){var g2=G[S.grp],it=g2.p[+k[1]];if(!it||(!it.id&&!it.l)){say(g2.p.length?'Empty slot':'Menu '+(S.grp+1)+'/5 has no items');return}
+if(it.act){it.act()}else if(it.id){if(PI[it.id]&&PI[it.id].o&&S.sel==it.id)adj(1,0);if(S.sel==it.id&&(it.id=='cz'||it.id=='cv'))calx(it.id);S.sel=it.id}else if(it.bt)say(it.l+' is not available in this trainer');else say(it.l+': '+it.tx+' only for now')}
+save()}
+function vib(){if(S.vib&&navigator.vibrate)try{navigator.vibrate(9)}catch(e){}}
+document.querySelectorAll('[data-k]').forEach(function(b){
+var t=null,iv=null,k=b.dataset.k,ar=(k=='u'||k=='d'||k=='l'||k=='r');
+b.addEventListener('pointerdown',function(e){e.preventDefault();vib();b.classList.add('dn');press(k);if(ar){t=setTimeout(function(){iv=setInterval(function(){press(k)},90)},380)}});
+function up(){b.classList.remove('dn');clearTimeout(t);clearInterval(iv)}
+b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up)});
+$('pw').addEventListener('pointerdown',function(e){e.preventDefault();vib();press('pw')});
+cv.addEventListener('pointerdown',function(e){var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*640,y=(e.clientY-r.top)/r.height*480;
+for(var i=0;i<hits.length;i++){var h=hits[i];if(x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h){vib();press(h.k);return}}});
+$('gb').onclick=function(){$('set').hidden=!$('set').hidden};
+$('vib').checked=S.vib;$('vib').onchange=function(){S.vib=this.checked;save()};
+$('bri').value=S.bri;cv.style.filter='brightness('+S.bri+'%)';
+$('bri').oninput=function(){S.bri=+this.value;cv.style.filter='brightness('+S.bri+'%)';save()};
+$('nf').textContent=S.files.length;
+var rt=null;$('rs').onclick=function(){if(rt){try{localStorage.removeItem('wut2')}catch(e){}location.reload()}else{var b=this;b.textContent='Tap again to confirm';rt=setTimeout(function(){rt=null;b.textContent='Reset'},3000)}};
+var MAT=[['Steel',5920,3240,.01,1],['Aluminium',6320,3130,.005,.6],['Stainless (austenitic)',5740,3100,.05,3],['Cast iron',4600,2650,.12,4],['Copper',4660,2260,.03,1.5],['Acrylic',2730,1430,.06,.5]];
+var E={mat:0,th:25,f:2.25,dmp:1,en:1,rj:0,rc:0,fl:0};
+try{Object.assign(E,JSON.parse(localStorage.getItem('wut2e')||'{}'))}catch(e){}
+E.en=2;E.dmp=1;E.rc=0;E.fl=7;E.rj=0;
+var PRB=[{n:'Straight 1 MHz, 24 mm',t:'s',f:1,D:24,td:.3},{n:'Straight 2.25 MHz, 24 mm',t:'s',f:2.25,D:24,td:.3},{n:'Straight 2.25 MHz, 10 mm',t:'s',f:2.25,D:10,td:.3},{n:'Straight 5 MHz, 10 mm',t:'s',f:5,D:10,td:.3},{n:'Straight 10 MHz, 6 mm',t:'s',f:10,D:6,td:.3}];
+[2,4].forEach(function(f){[45,60,70].forEach(function(a){PRB.push({n:'Angle '+f+' MHz, '+a+'°',t:'a',f:f,D:9,a:a,td:8})})});
+PRB.push({n:'Dual 5 MHz, 10 mm',t:'d',f:5,D:10,td:1,fo:8},{n:'Dual 2.25 MHz, 20 mm',t:'d',f:2.25,D:20,td:1.5,fo:15},{n:'Delay line 10 MHz, 6 mm',t:'l',f:10,D:6,td:2.5});
+PRB.push({n:'Straight 4 MHz, 10 mm',t:'s',f:4,D:10,td:.3},{n:'Dual 4 MHz, 10 mm',t:'d',f:4,D:10,td:1,fo:6.5});
+[35,80].forEach(function(a){[2,4].forEach(function(f){PRB.push({n:'Angle '+f+' MHz, '+a+'°',t:'a',f:f,D:9,a:a,td:8})})});
+var CMAX=10;
+function CP(t,f,D,a,td){t=['s','a','d','l'].indexOf(t)<0?'s':t;f=Math.round(Math.min(25,Math.max(.5,+f||.5))*100)/100;D=Math.round(Math.min(40,Math.max(2,+D||2))*10)/10;td=Math.round(Math.min(30,Math.max(0,+td||0))*100)/100;var p={t:t,f:f,D:D,td:td,c:1};if(t=='a')p.a=Math.round(Math.min(89,Math.max(30,+a||45)));if(t=='d')p.fo=Math.max(2,Math.round(.38*D*D*f/23.68*10)/10);p.n='Custom '+{s:'straight',a:'angle',d:'dual',l:'delay line'}[t]+' '+f+' MHz, '+D+' mm'+(t=='a'?', '+p.a+'°':'')+', '+td+' µs';return p}
+try{JSON.parse(localStorage.getItem('wut2p')||'[]').slice(0,CMAX).forEach(function(q){PRB.push(CP(q[0],q[1],q[2],q[3],q[4]))})}catch(e){}
+if(!PRB[S.pr])S.pr=2;
+var PB={p:function(){return PRB[S.pr]||PRB[2]},
+N:function(){var p=this.p();return p.D*p.D*p.f/(4*MAT[E.mat][p.t=='a'?2:1]/1000)},
+td:function(){return this.p().td},
+rg:function(){return this.p().t=='d'?.12:1},
+sens:function(){var p=this.p(),de=DE()*180/Math.PI;return Math.max(.02,Math.pow(S.cpl/100,1.5))*Math.exp(-Math.pow(S.sw/(3*de+2),2))*Math.pow(10,-S.pw*.06/20)*((p.t=='d')!=(S.pmd==1)?.1:1)*(p.t=='a'&&!BL.on()?.02:1)},
+sp:function(d){var p=this.p(),N=this.N();if(p.t=='d')return 2.2*Math.exp(-Math.pow((d-p.fo)/(.9*p.fo+3),2));return Math.min(2,25/Math.max(d,N))*Math.min(4,N/9.5)*(d<N?.75+.5*Math.abs(Math.cos(Math.PI*N/d)):1)},
+extra:function(tk,ak,g){var p=this.p();if(p.t=='l')for(var j=1;j<=3;j++){tk.push(p.td*j);ak.push(55*Math.pow(.6,j-1)*g)}},
+idx:function(){return this.p().t=='a'?S.pw*.04:0},aerr:function(){return this.p().t=='a'?((S.pr*7)%5-2)*.6:0}};
+E.f=PB.p().f;
+var WSW=3.2,T6=20,GW=function(z){return WT?WSW+(9-WSW)/10*Math.min(10,Math.abs(z-10)):9-(9-WSW)/18*Math.min(z,18)},LF={crack:.28,slag:.35,lof:.08,root:.1,lam:.06},NOSH={sg:[],pt:[]},WD=null,LM=null;
+function RR(a,b){return a+Math.random()*(b-a)}
+function DE(){var p=PB.p(),la=MAT[E.mat][p.t=='a'?2:1]/1000/p.f;return Math.asin(Math.min(1,.51*la/p.D))}
+function lgs(x,z,dx,dz,n,T){var a=[],s=0,l=T/Math.abs(dz),i;for(i=0;i<n;i++){a.push({x:x,z:z,dx:dx,dz:dz,L:l,s:s});x+=dx*l;z=dz>0?T:0;dz=-dz;s+=l}return a}
+function isg(o,m){var ex=m[2]-m[0],ez=m[3]-m[1],den=o.dx*ez-o.dz*ex;if(Math.abs(den)<1e-9)return null;var wx=m[0]-o.x,wz=m[1]-o.z,t=(wx*ez-wz*ex)/den,u=(wx*o.dz-wz*o.dx)/den;return t>1e-6&&t<=o.L+1e-6&&u>=0&&u<=1?t:null}
+function ray1(o,G){var bt=1e9,bj=-1,j,t;for(j=0;j<G.length;j++){t=isg(o,G[j]);if(t!=null&&t<bt){bt=t;bj=j}}return bj<0?null:{t:bt,j:bj}}
+function gam(o,m){var ex=m[2]-m[0],ez=m[3]-m[1],ln=Math.sqrt(ex*ex+ez*ez);return Math.acos(Math.min(1,Math.abs(o.dx*ez-o.dz*ex)/ln))}
+function PS(lc,De,SH,e){SH.pt.forEach(function(P){for(var li=0;li<lc.length;li++){var o=lc[li],wx=P.x-o.x,wz=P.z-o.z,sa=wx*o.dx+wz*o.dz;if(sa>0&&sa<=o.L){var ph=Math.atan2(Math.abs(wx*o.dz-wz*o.dx),sa),A=P.a*Math.exp(-Math.pow(ph/De,2))*(li?.7:1);if(A>.004)e.push([o.s+Math.sqrt(wx*wx+wz*wz),A])}}})}
+function WE(xi,sg,th,SH,e){var De=DE(),N=9,sig=Math.min(.35,Math.max(.1,2*De)),W=0,ws=[],ag={},i,j;
+for(i=0;i<N;i++){ws.push(Math.exp(-Math.pow((i-4)/2.2,2)));W+=ws[i]}
+for(i=0;i<N;i++){var a=th+(i-4)/4*De*1.3,lg=lgs(xi,0,sg*Math.sin(a),Math.cos(a),2,T6),w=ws[i]/W;
+for(var li=0;li<2;li++){var h=ray1(lg[li],SH.sg);if(h){var m=SH.sg[h.j],A=m[4]*(m[5]+(1-m[5])*Math.max(Math.exp(-Math.pow(2*gam(lg[li],m)/sig,2)),m[6]||0))*w*(li?.7*MCR(a):1),q=ag[h.j]||(ag[h.j]=[0,0]);q[0]+=A;q[1]+=A*(lg[li].s+h.t);break}}}
+for(j in ag)if(ag[j][0]>.004)e.push([ag[j][1]/ag[j][0],ag[j][0]]);
+PS(lgs(xi,0,sg*Math.sin(th),Math.cos(th),2,T6),De,SH,e)}
+function WB(xi,sg,th,SH){var lc=lgs(xi,0,sg*Math.sin(th),Math.cos(th),2,T6),p=[[xi,0]],h=null,d=[],i,De=DE();
+for(i=0;i<2&&!h;i++){var o=lc[i],q=ray1(o,SH.sg);if(q){var m=SH.sg[q.j],ex=m[2]-m[0],ez=m[3]-m[1],ln=Math.sqrt(ex*ex+ez*ez),nx=ez/ln,nz=-ex/ln,dt=o.dx*nx+o.dz*nz;h={x:o.x+o.dx*q.t,z:o.z+o.dz*q.t,rx:o.dx-2*dt*nx,rz:o.dz-2*dt*nz};p.push([h.x,h.z])}else p.push([o.x+o.dx*o.L,o.z+o.dz*o.L])}
+SH.pt.forEach(function(P){for(var j=0;j<2;j++){var o=lc[j],wx=P.x-o.x,wz=P.z-o.z,sa=wx*o.dx+wz*o.dz;if(sa>0&&sa<=o.L&&Math.atan2(Math.abs(wx*o.dz-wz*o.dx),sa)<De*.7)d.push([P.x,P.z])}});
+return{p:p,h:h,d:d}}
+function bmx(b,SH){var p=PB.p();if(p.t!='a')return null;var sg=b<0?1:-1;return WB(b+sg*PB.idx(),sg,(p.a+PB.aerr())*Math.PI/180,SH)}
+function BSV(X,Y,sc,bm){var s="<polyline points='"+bm.p.map(function(z){return X(z[0])+','+Y(z[1])}).join(' ')+"' fill='none' stroke='#0F6E56' stroke-width='2'/>",h=bm.h;
+if(h)s+="<line x1='"+X(h.x)+"' y1='"+Y(h.z)+"' x2='"+X(h.x+h.rx*14)+"' y2='"+Y(h.z+h.rz*14)+"' stroke='#EF9F27' stroke-width='1.5' stroke-dasharray='3 2'/><circle cx='"+X(h.x)+"' cy='"+Y(h.z)+"' r='"+Math.max(3,sc*.6)+"' fill='none' stroke='#EF9F27' stroke-width='1.5'/>";
+bm.d.forEach(function(q){s+="<circle cx='"+X(q[0])+"' cy='"+Y(q[1])+"' r='"+Math.max(2.5,sc*.5)+"' fill='none' stroke='#EF9F27' stroke-width='1' stroke-dasharray='2 2'/>"});return s}
+function WSV(X,Y,sc,SH){return SH.dr.map(function(q){if(q.k=='c')return "<circle cx='"+X(q.c[0])+"' cy='"+Y(q.c[1])+"' r='"+Math.max(1.2,q.c[2]*sc)+"' fill='#E24B4A'/>";var pp=q.p.map(function(z){return X(z[0])+','+Y(z[1])}).join(' ');return q.k=='p'?"<polygon points='"+pp+"' fill='#E24B4A' fill-opacity='.7' stroke='#E24B4A'/>":"<polyline points='"+pp+"' fill='none' stroke='#E24B4A' stroke-width='"+q.w*Math.max(.8,sc/4)+"' stroke-linejoin='round'/>"}).join('')}
+function WLD(X,Y){return (WT?[[-9,0],[-5,-3.3],[5,-3.3],[9,0],[WSW,10],[9,20],[5,22],[-5,22],[-9,20],[-WSW,10]]:[[-9,0],[-5,-3.3],[5,-3.3],[9,0],[WSW,18],[WSW,20],[-WSW,20],[-WSW,18]]).map(function(z){return X(z[0])+','+Y(z[1])}).join(' ')}
+function SEC(){var k=S.bk,s,bm;
+if(k==6){var sc=7,X=function(x){return 120+sc*x},Y=function(z){return 28+sc*z};bm=bmx(+S.bp,WD);
+s="<svg width='100%' viewBox='0 0 240 190' role='img'><title>Weld cross-section with the flaw</title><rect x='"+X(-17)+"' y='"+Y(0)+"' width='"+34*sc+"' height='"+20*sc+"' fill='#d6d8dc' stroke='#5F5E5A'/><polygon points='"+WLD(X,Y)+"' fill='#a9a39a' stroke='#5F5E5A'/>"+WSV(X,Y,sc,WD)+(bm?BSV(X,Y,sc,bm):'')+"<text x='4' y='184' style='fill:#9aa5ae;font-size:9px'>Cross-section, 7 px per mm. Red = flaw, amber = beam hit and reflected ray.</text></svg>"}
+else{var x0=LM.s-8,sc2=Math.min(4,200/(LM.l+16)),X2=function(x){return 20+sc2*(x-x0)},Y2=function(z){return 14+sc2*z};bm=WB(+S.bp,1,0,LM);
+s="<svg width='100%' viewBox='0 0 240 120' role='img'><title>Lamination side view</title><rect x='"+X2(x0)+"' y='"+Y2(0)+"' width='"+(LM.l+16)*sc2+"' height='"+20*sc2+"' fill='#d6d8dc' stroke='#5F5E5A'/>"+WSV(X2,Y2,sc2,LM)+BSV(X2,Y2,sc2,bm)+"<text x='4' y='112' style='fill:#9aa5ae;font-size:9px'>Side view along the scan line. Red = lamination, amber = beam hit.</text></svg>"}
+return s}
+function newW(){var ty=['crack','porosity','slag','lof','root'][Math.floor(Math.random()*5)],sg=[],pt=[],dr=[],R=RR,i,x,d;
+function seg(a,b,k,f,c){sg.push([a[0],a[1],b[0],b[1],k,f,c||0])}
+function line(P,k,f,c){for(var i=1;i<P.length;i++)seg(P[i-1],P[i],k,f,c)}
+if(ty=='crack'){x=R(-3,3);d=R(7,15);var L=R(5,7),tl=R(-8,8)*Math.PI/180,P=[];
+for(i=0;i<=4;i++){var t=i/4-.5,j=i>0&&i<4?R(-.35,.35):0;P.push([x+Math.sin(tl)*L*t+j,d+Math.cos(tl)*L*t])}
+line(P,1.1,LF.crack);dr.push({k:'l',p:P,w:1});pt.push({x:P[0][0],z:P[0][1],a:.16},{x:P[4][0],z:P[4][1],a:.16});
+for(i=0;i<2;i++){var o=P[i?3:1],be=R(25,40)*Math.PI/180,bl=R(2,3.2),dx=i?Math.sin(tl+be):Math.sin(tl-be),dz=i?-Math.cos(tl+be):Math.cos(tl-be),mid=[o[0]+dx*bl*.5+R(-.2,.2),o[1]+dz*bl*.5+R(-.2,.2)],en=[o[0]+dx*bl,o[1]+dz*bl],BP=[o,mid,en];
+line(BP,.8,.3);dr.push({k:'l',p:BP,w:.8});pt.push({x:en[0],z:en[1],a:.12})}}
+else if(ty=='porosity'){x=R(-2.5,2.5);d=R(7,15);var n=6+Math.floor(Math.random()*4);
+for(i=0;i<n;i++){var r=R(.45,.9),pz=Math.min(d+R(-3,3),17),hw=GW(pz)-r-.3,px=Math.max(-hw,Math.min(hw,x+R(-4.5,4.5)));pt.push({x:px,z:pz,a:.33*r/.7});dr.push({k:'c',c:[px,pz,r]})}}
+else if(ty=='slag'){x=R(-3,3);d=R(7,15);var a=R(3.5,6),bb=R(.8,1.4),ta=(Math.random()<.5?-1:1)*R(15,40)*Math.PI/180,P=[],M=14;
+for(i=0;i<M;i++){var q=i/M*2*Math.PI,ex=a*Math.cos(q)*(1+R(-.1,.1)),ez=bb*Math.sin(q)*(1+R(-.25,.25));P.push([x+ex*Math.cos(ta)-ez*Math.sin(ta),d+ex*Math.sin(ta)+ez*Math.cos(ta)])}
+var PC=P.concat([P[0]]);line(PC,.75,LF.slag);dr.push({k:'p',p:P});pt.push({x:P[0][0],z:P[0][1],a:.1},{x:P[M/2][0],z:P[M/2][1],a:.1})}
+else if(ty=='lof'){var sd=Math.random()<.5?-1:1,z1=R(4,10),z2=Math.min(z1+R(6,9),17.5),A=[sd*GW(z1),z1],B=[sd*GW(z2),z2];seg(A,B,1.3,LF.lof);dr.push({k:'l',p:[A,B],w:2.2});pt.push({x:A[0],z:A[1],a:.12},{x:B[0],z:B[1],a:.12});x=(A[0]+B[0])/2;d=(z1+z2)/2}
+else{var h=R(1.6,2.8),w=R(1.2,2.4),cx=R(-.8,.8),zt=WT?10-h/2:T6-h,xl=cx-w/2,xr=cx+w/2,P=WT?[[xl,zt],[xl,zt+h],[xr,zt+h],[xr,zt],[xl,zt]]:[[xl,T6],[xl,zt],[xr,zt],[xr,T6]];line(P,1,LF.root,.55);dr.push({k:'l',p:P,w:2.2});pt.push({x:xl,z:zt,a:.15},{x:xr,z:zt,a:.15});x=cx;d=zt}
+WD={ty:ty,d:d,x:x,sg:sg,pt:pt,dr:dr,rev:0};
+var ls=R(-70,-10),ll=R(40,70),ld=R(6,14),lt=R(-1.2,1.2),ph=R(0,6),LP=[],lsg=[];
+for(var xx=0;xx<=ll+.01;xx+=3)LP.push([ls+xx,ld+lt*xx/10+.3*Math.sin(.7*xx+ph)+R(-.15,.15)]);
+for(i=1;i<LP.length;i++)lsg.push([LP[i-1][0],LP[i-1][1],LP[i][0],LP[i][1],1.8,LF.lam,0]);
+LM={s:ls,l:ll,d:ld,sg:lsg,pt:[{x:LP[0][0],z:LP[0][1],a:.12},{x:LP[LP.length-1][0],z:LP[LP.length-1][1],a:.12}],dr:[{k:'l',p:LP,w:1.6}],rev:0}}
+newW();
+function zoomg(n){if(S.zm){S.delay=S.zm.d;S.range=S.zm.r;S.zm=null;say('Zoom off');return}if(!S['st'+n]){say('Gate '+n+' is off');return}var s=n==1?S.g1s:S.g2s+(S.tk&&MEAS.g1?MEAS.g1.sa:0),w=n==1?S.g1w:S.g2w;S.zm={d:S.delay,r:S.range};S.delay=Math.max(0,+(s-w*.1).toFixed(2));S.range=Math.max(3.36,+(w*1.2).toFixed(2));say('Zoom on. Press Zoom again to go back')}
+var CR={},TRC=function(){},WT=0,FG=[];
+function nfg(){FG=[];for(var i=0;i<3;i++)FG.push([-80+Math.random()*160,20+Math.random()*60,2+Math.random()*4])}nfg();
+function ncr(){CR={c1:-60+Math.random()*50,w1:18+Math.random()*12,d1:5+Math.random()*4,c2:40+Math.random()*40,w2:3+Math.random()*2,d2:4+Math.random()*3}}ncr();
+function TH8(x){var t=20+.15*Math.sin(x*1.3),a=x-CR.c1,b=x-CR.c2;if(Math.abs(a)<CR.w1)t-=CR.d1*.5*(1+Math.cos(Math.PI*a/CR.w1));t-=CR.d2*Math.exp(-b*b/(2*Math.pow(CR.w2/2,2)));return t}
+function RG8(x){var a=x-CR.c1,b=x-CR.c2,w=0;if(Math.abs(a)<CR.w1)w=.5*(1+Math.cos(Math.PI*a/CR.w1));w=Math.max(w,Math.exp(-b*b/(2*CR.w2*CR.w2)));return 1-.65*w}
+function MCR(a){var s=Math.sin(a)*1.827;if(s>=1)return 1;var l=Math.asin(s),A=Math.sin(2*a)*Math.sin(2*l),B=3.338*Math.pow(Math.cos(2*a),2);return Math.max(.03,Math.abs((A-B)/(A+B)))}
+var BL={on:function(){return S.bk>0},
+add:function(tk,ak,g,m,f){if(!S.bk)return;var p=PB.p(),an=p.t=='a',v=(an?m[2]:m[1])/1000,e=[],b=+S.bp,k,th=an?(p.a+PB.aerr())*Math.PI/180:0;
+if(S.bk==1||S.bk==2){if(an){var x=b+PB.idx(),w=Math.exp(-x*x/64);
+if(S.bk==1){var L=-x*Math.sin(th)+Math.sqrt(Math.max(0,10000-x*x*Math.cos(th)*Math.cos(th)));for(k=1;k<=3;k++)e.push([k*L,4*w*Math.pow(.7,k-1)])}
+else{e.push([25,4*w],[50,3*w])}}
+else{var T0=S.bk==1?25:12.5;for(k=1;k<=8;k++)e.push([T0*k,1])}}
+else if(S.bk==3){var T1=[5,10,15,20,25][Math.round(b)-1]||5;for(k=1;k<=8;k++)e.push([T1*k,1])}
+else if(S.bk==4){if(an){for(var i=0;i<5;i++){var d=20*(i+1)*.342,pi=40+30*i-d*Math.tan(th),w2=Math.exp(-Math.pow((b-pi)/4,2));if(w2>.01)e.push([d/Math.cos(th),1.6*w2])}}else for(k=1;k<=6;k++)e.push([50*k,1])}
+if(S.bk==6&&an){var tn=Math.tan(th),co=Math.cos(th),sg6=b<0?1:-1,Dd=Math.abs(b)-PB.idx(),Tw=20;WE(b+sg6*PB.idx(),sg6,th,WD,e);
+var qr=Dd-Tw*tn,qc=Dd-2*Tw*tn;e.push([Tw/co,.35*Math.exp(-qr*qr/16)],[2*Tw/co,.25*Math.exp(-qc*qc/16)])}
+if(S.bk==7&&!an){var De7=DE(),W7=0,cv=0,am=0,ds=0,i7;
+for(i7=0;i7<9;i7++){var w7=Math.exp(-Math.pow((i7-4)/2.2,2)),a7=(i7-4)/4*De7*1.3,o7=lgs(b,0,Math.sin(a7),Math.cos(a7),1,T6)[0],h7=ray1(o7,LM.sg);W7+=w7;if(h7){var m7=LM.sg[h7.j],A7=w7*(LF.lam+(1-LF.lam)*Math.exp(-Math.pow(2*gam(o7,m7)/.17,2)));cv+=w7;am+=A7;ds+=A7*h7.t}}
+cv/=W7;if(am>0){for(k=1;k<=3;k++)e.push([ds/am*k,1.8*am/W7*Math.pow(.6,k-1)])}
+var un=Math.max(1-cv,.08);for(k=1;k<=8;k++)e.push([20*k,Math.pow(un,Math.min(k,2))]);
+PS(lgs(b,0,0,1,2,T6),De7,LM,e)}
+if(S.bk==5&&an){var xi=b+PB.idx(),xs=50-30*Math.tan(th),w5=Math.exp(-Math.pow((xi-xs)/5,2));if(w5>.01)e.push([30/Math.cos(th),2*w5])}
+if(S.bk==9&&!an){var lam=v/f;[[-60,20,2],[0,40,3],[60,60,5]].forEach(function(h){var wq=Math.exp(-Math.pow((b-h[0])/(2+h[1]*.05),2));if(wq>.01)e.push([h[1],Math.min(1.5,Math.PI*h[2]*h[2]/(2*lam*h[1]))*wq])});e.push([80,1],[160,.8])}
+if(S.bk==10&&!an){e.push([85,.8],[91,.8],[100,.8])}
+if(S.bk==11){var Ro=75,Ri=60;if(an){var sb=Ro*Math.sin(th)/Ri;if(sb<1){var be=Math.asin(sb),ga=be-th,L11=Ro*Math.cos(th)-Ri*Math.cos(be),dd=((b+PB.idx())/Ro+ga-.4)*Ri,w11=Math.exp(-dd*dd/18);if(w11>.01)e.push([L11,2*w11])}}else for(k=1;k<=6;k++)e.push([15*k,.85*Math.pow(.95,k)])}
+if(S.bk==12&&!an){var lam2=v/f;FG.forEach(function(h){var wq=Math.exp(-Math.pow((b-h[0])/(2+h[1]*.05),2));if(wq>.01)e.push([h[1],Math.min(1.5,Math.PI*h[2]*h[2]/(2*lam2*h[1]))*wq])});e.push([100,.6],[200,.3])}
+if(S.bk==8&&!an){var hw=p.t=='d'?p.D*.4:p.D*.2,t8=1e9,j8;for(j8=-2;j8<=2;j8++)t8=Math.min(t8,TH8(b+hw*j8/2));var r8=RG8(b);for(k=1;k<=6;k++)e.push([t8*k,Math.pow(r8,Math.min(k,2))*(k>1?.9:1)])}
+e.forEach(function(q){var A=62.5*g*q[1]*PB.sp(q[0])*Math.pow(10,-(m[3]*f*2*q[0])/20);if(A>.15){tk.push(PB.td()+2*q[0]/v);ak.push(A)}})}};
+(function(){
+function el(t,x){var e=document.createElement(t);if(x)e.innerHTML=x;return e}
+function row(l,c){var r=el('label');r.appendChild(el('span',l));c.forEach(function(x){r.appendChild(x)});return r}
+var PC=$('pc'),ps=el('select'),pw=el('input'),pv=el('b'),pi=el('p'),pd=el('div'),A1=el('select'),A2=el('select'),ao=el('p'),ab=el('button','Select it'),aw=0;
+function fillPS(){ps.innerHTML='';[['s','Straight'],['a','Angle'],['d','Dual'],['l','Delay line'],['c','Custom']].forEach(function(g){var og=el('optgroup'),n=0;og.label=g[1];PRB.map(function(p,i){return i}).filter(function(i){var p=PRB[i];return g[0]=='c'?p.c:(!p.c&&p.t==g[0])}).sort(function(x,y){return PRB[x].f-PRB[y].f||(PRB[x].a||0)-(PRB[y].a||0)||PRB[x].D-PRB[y].D}).forEach(function(i){var o=el('option',PRB[i].n);o.value=i;og.appendChild(o);n++});if(n)ps.appendChild(og)});ps.value=S.pr}
+fillPS();
+var ct=el('select'),cfq=el('input'),cD=el('input'),ca=el('input'),cdl=el('input'),cs=el('button','Save probe'),cx=el('button','Delete selected custom'),cb=el('button','Custom probe'),cm=el('p'),cfm=el('div'),car=row('Angle (°)',[ca]),cbar=el('div');
+[['s','Straight'],['a','Angle'],['d','Dual'],['l','Delay line']].forEach(function(q){var o=el('option',q[1]);o.value=q[0];ct.appendChild(o)});
+[cfq,cD,ca,cdl].forEach(function(x){x.type='number';x.step='any'});cfq.value=2.25;cD.value=10;ca.value=45;cdl.value=.3;car.style.display='none';cfm.hidden=true;
+ct.onchange=function(){var t=ct.value;car.style.display=t=='a'?'':'none';cdl.value={s:.3,a:8,d:1,l:2.5}[t]};
+function cn(){return PRB.filter(function(p){return p.c}).length}
+function saveC(){try{localStorage.setItem('wut2p',JSON.stringify(PRB.filter(function(p){return p.c}).map(function(p){return[p.t,p.f,p.D,p.a||0,p.td]})))}catch(e){}}
+cb.onclick=function(){cfm.hidden=!cfm.hidden;cm.textContent=cn()+' of '+CMAX+' custom probes saved.'};
+cs.onclick=function(){if(cn()>=CMAX){cm.textContent='Limit reached ('+CMAX+'). Delete one first.';return}if(!(+cfq.value>0)||!(+cD.value>0)){cm.textContent='Enter frequency and crystal size.';return}var p=CP(ct.value,cfq.value,cD.value,ca.value,cdl.value);PRB.push(p);saveC();S.pr=PRB.length-1;E.f=p.f;fillPS();sv();info();cm.textContent='Saved: '+p.n+' ('+cn()+'/'+CMAX+'). Values outside 0.5-25 MHz, 2-40 mm, 30-89° are limited.'};
+cx.onclick=function(){var p=PB.p();if(!p.c){cm.textContent='Select a custom probe first.';return}PRB.splice(S.pr,1);saveC();S.pr=2;E.f=PRB[2].f;fillPS();sv();info();cm.textContent='Deleted. '+cn()+' of '+CMAX+' saved.'};
+cfm.appendChild(row('Type',[ct]));cfm.appendChild(row('Frequency (MHz)',[cfq]));cfm.appendChild(row('Crystal size (mm)',[cD]));cfm.appendChild(car);cfm.appendChild(row('Delay (µs)',[cdl]));cfm.appendChild(cs);
+cbar.appendChild(cb);cbar.appendChild(cx);
+pw.type='range';pw.min=0;pw.max=100;pw.step=1;pw.value=S.pw;pv.textContent=S.pw+' %';
+function info(){var p=PB.p(),la=MAT[E.mat][p.t=='a'?2:1]/1000/p.f,N=PB.N(),al=Math.asin(Math.min(1,.51*la/p.D))*180/Math.PI,cy=60,h=p.D*1.25,xn=18+Math.min(300,N*2),tn=Math.tan(al*Math.PI/180),yy=function(v){return Math.max(3,Math.min(117,v))};
+pd.innerHTML=`<svg width='100%' viewBox='0 0 340 120' role='img'><title>Near field and beam spread</title><rect x='8' y='${cy-h}' width='10' height='${2*h}' fill='#378ADD'/><rect x='18' y='${cy-h}' width='${xn-18}' height='${2*h}' fill='#EF9F27' opacity='.25'/><polygon points='${xn},${cy-h} 332,${yy(cy-h-(332-xn)*tn)} 332,${yy(cy+h+(332-xn)*tn)} ${xn},${cy+h}' fill='#1D9E75' opacity='.22'/><line x1='${xn}' y1='4' x2='${xn}' y2='116' stroke='#BA7517' stroke-dasharray='3 3'/><text x='${Math.min(xn,230)+4}' y='14' style='fill:var(--mut);font-size:10px'>near field ${N.toFixed(0)} mm</text><text x='4' y='116' style='fill:var(--mut);font-size:10px'>1 mm = 2 px</text></svg>`;
+var hint=p.t=='d'?'Set Pulser > Mode = Dual. Best between about '+(p.fo*.4).toFixed(0)+' and '+(p.fo*2.2).toFixed(0)+' mm.':p.t=='a'?'Set Trig > Angle = '+p.a+'. It needs the V1 block, a weld or a pipe test piece, a plain plate gives almost no echo. Wear shifts the beam index by '+PB.idx().toFixed(1)+' mm (used when you find the BIP).'+(p.a<38?' Near 33 deg the shear beam partly turns into a longitudinal wave at the back wall (mode conversion), so skip echoes are weaker.':''):p.t=='l'?'Delay line echoes show first. You set zero in calibration.':'Use Pulser > Mode = P/E.';
+pi.innerHTML='<b>'+p.n+'</b><br>Near field in this material: '+N.toFixed(1)+' mm. Beam half angle (-6 dB): '+al.toFixed(1)+'°. '+hint}
+ps.onchange=function(){S.pr=+ps.value;E.f=PB.p().f;sv();info()};
+pw.oninput=function(){S.pw=+pw.value;pv.textContent=S.pw+' %';sv();info()};
+['Weld inspection','Thickness gauging','Lamination check','Corrosion','Casting, coarse grain'].forEach(function(t,i){var o=el('option',t);o.value=i;A1.appendChild(o)});
+['Under 8 mm','8 to 25 mm','25 to 50 mm','Over 50 mm'].forEach(function(t,i){var o=el('option',t);o.value=i;A2.appendChild(o)});
+var AD=[[[10,'Thin plate: 4 MHz 70° probe.'],[9,'4 MHz 60° (or 70°). Use two angles if you can.'],[6,'2 MHz 60°, and 45° for the top of the weld.'],[5,'2 MHz 45°. A bigger crystal helps long paths.']],[[13,'10 MHz delay line probe for thin wall.'],[11,'5 MHz dual probe, Pulser Mode = Dual.'],[1,'2.25 MHz straight probe, 24 mm crystal.'],[0,'1 MHz straight probe for long paths.']],[[11,'5 MHz dual probe, it sees close to the surface.'],[14,'4 MHz 10 mm straight probe: finer resolution on a thin plate.'],[2,'2.25 MHz 10 mm straight probe.'],[1,'2.25 MHz 24 mm straight probe.']],[[13,'10 MHz delay line probe.'],[11,'5 MHz dual probe.'],[15,'4 MHz dual probe, or 2.25 MHz dual on rough steel.'],[12,'2.25 MHz dual probe.']],[[0,'1 MHz 24 mm straight: low frequency cuts grain noise.'],[0,'1 MHz 24 mm straight: low frequency cuts grain noise.'],[0,'1 MHz 24 mm straight: low frequency cuts grain noise.'],[0,'1 MHz 24 mm straight: low frequency cuts grain noise.']]];
+function adv(){var r=AD[+A1.value][+A2.value],q=PRB[r[0]],nf=q.D*q.D*q.f/(4*MAT[E.mat][q.t=='a'?2:1]/1000);aw=r[0];ao.textContent='Suggested: '+q.n+'. '+r[1]+' Near field in this material: '+nf.toFixed(1)+' mm.'}
+A1.onchange=adv;A2.onchange=adv;ab.onclick=function(){S.pr=aw;ps.value=aw;E.f=PB.p().f;sv();info()};
+PC.appendChild(el('p','<b>Probe library.</b> The probe sets frequency, near field, dead zone and echo height on the machine.'));
+PC.appendChild(row('Probe',[ps]));PC.appendChild(cbar);PC.appendChild(cfm);PC.appendChild(cm);PC.appendChild(row('Wear',[pw,pv]));
+var cpS=el('input'),cpV=el('b'),swS=el('input'),swV=el('b'),kd=el('p');cpS.type=swS.type='range';cpS.min=0;cpS.max=100;cpS.step=5;cpS.value=S.cpl;swS.min=-40;swS.max=40;swS.step=1;swS.value=S.sw;
+function cpU(){cpV.textContent=S.cpl+' %';swV.textContent=(S.sw>0?'+':'')+S.sw+'\u00b0';kd.textContent='Echo loss from couplant, swivel and wear: '+(20*Math.log10(PB.sens())).toFixed(1)+' dB. Little couplant, a tilted probe or a worn probe all weaken the echo.'}
+cpS.oninput=function(){S.cpl=+cpS.value;cpU();sv();info()};swS.oninput=function(){S.sw=+swS.value;cpU();sv();info()};
+PC.appendChild(row('Couplant',[cpS,cpV]));PC.appendChild(row('Swivel',[swS,swV]));PC.appendChild(kd);cpU();setInterval(cpU,500);PC.appendChild(pd);PC.appendChild(pi);
+PC.appendChild(el('p','<b>Probe advisor.</b>'));PC.appendChild(row('Job',[A1]));PC.appendChild(row('Thickness',[A2]));PC.appendChild(ao);PC.appendChild(ab);adv();
+$('pb').onclick=function(){info();$('pnl').hidden=!$('pnl').hidden};
+})();
+var FLT=['0.2-10','2.0-21.5','8.0-26.5','0.5-4.0','0.2-1.2','1.5-8.5','5.0-15','DC-10','DC-1.2','DC-4.0','DC-8.5','DC-15.0','DC-26.5','0.2-4.0','0.2-8.5','0.2-15.0','0.2-26.5','0.5-10.0','0.5-8.5','0.5-26.5','0.5-15.0','1.0-3.5','1.5-10.0','1.5-15.0','1.5-26.5','2.5-7.0','5.0-10.0','5.0-26.5','6.0-12.0','8.0-15.0'];
+PI.en={t:'E',o:['0 V','100 V','200 V','300 V','400 V']};PI.dmp={t:'E',o:['50 Ω','100 Ω','200 Ω','400 Ω']};PI.rc={t:'E',o:['Full','Half+','Half–','RF']};PI.fl={t:'E',o:FLT};
+PI.prm={t:'S',o:['Auto','Manual']};PI.pmd={t:'S',o:['P/E','Dual','Thru']};PI.pls={t:'S',o:['Spike','Square']};PI.tk={t:'S',o:['Off','On']};
+PI.fq={t:'S',a:.1,b:20,s:.05,d:2,u:' MHz'};PI.ang={t:'S',a:0,b:90,s:.1,d:1,u:'°'};PI.th={t:'S',a:1,b:500,s:.1,d:1,u:' mm'};PI.xv={t:'S',a:0,b:100,s:.1,d:1,u:' mm'};PI.xx={t:'S',a:10,b:95,s:1,d:0,u:' %'};
+function B7(a){return a.map(function(x){return x?{l:x,bt:1}:{}})}
+G[0]=mkg(['Basic','Pulser','Rcvr','Trig','Auto\nCal'],[[{l:'Velocity',id:'vel'},{l:'Zero',id:'zero'},{l:'Range',id:'range',fm:f2},{l:'Delay',id:'delay',fm:f2},{},{},{}],[{l:'PRF Mode',id:'prm'},{l:'PRF',id:'prf'},{l:'Energy',id:'en'},{l:'Damp',id:'dmp'},{l:'Mode',id:'pmd'},{l:'Pulser',id:'pls'},{l:'Freq',id:'fq'}],[{l:'Filter',id:'fl'},{l:'Rect',id:'rc'},{l:'Reject',id:'rj'},{},{},{},{}],[{l:'Angle',id:'ang'},{l:'Thick',id:'th'},{l:'X Value',id:'xv'},{l:'CSC',bt:1},{},{},{}],[{l:'Type',bt:1},{l:'Cal-Vel',bt:1},{l:'Cal-Zero',bt:1},{l:'G1Start',id:'g1s',fm:f2},{},{},{}]]);
+G[1]=mkg(['Gate 1','Gate 2','Gate\nSetup','',''],[GRP2.m[0],GRP2.m[1],[{l:'G1 Mode',id:'m1'},{l:'G1 RF',bt:1},{l:'G1 %Amp',bt:1},{l:'G2 Mode',id:'m2'},{l:'G2 RF',bt:1},{l:'G2 %Amp',bt:1},{l:'G2 Tracks',id:'tk'}]]);
+G[2]=mkg(['Display\nSetup','Meas\nSetup','Inst\nSetup','',''],[B7(['Display Setup','Grid']),B7(['Reading Setup','Unit','TH Res','% Res','A-Out','Special']).concat([{l:'AutoXX %',id:'xx'}]),B7(['General','About','Clock','SW Options','Misc','Edit Param.'])]);
+G[4]=mkg(['File','Manage','Video\nRecord','',''],[B7(['Open','Create','Thick Record','Quick Recall','Memo','Last ID','Select ID']),B7(['Reset','Export','Import','Edit','Copy','Delete','Import Memo']),B7(['Record','Frames','Pause','Flag','Save','Video Files','Setup'])]);
+G[0].m[4]=[{l:'Type',id:'ct'},{l:'Cal-Zero',id:'cz'},{l:'Cal-Vel',id:'cv'},{l:'G1Start',id:'g1s',fm:f2},{},{},{}];
+PI.ct={t:'S',o:['Thickness','Soundpath','Depth']};PI.cz={t:'S',a:.1,b:1000,s:.01,d:2,u:' mm'};PI.cv={t:'S',a:.1,b:1000,s:.01,d:2,u:' mm'};
+function bigE(){var n=tr.length,st=S.range/(n-1),bi=-1,bv=0;for(var i=0;i<n;i++){var sa=S.delay+i*st;if(sa>=12&&tr[i]>bv){bv=tr[i];bi=i}}return bv>=5?{a:bv,sa:S.delay+bi*st}:null}
+function calx(id){var m=S.st1&&MEAS.g1;if(!m||m.a<5){m=bigE();if(!m){say('No echo on screen. Peak an echo and raise Range');return}S.st1=1;S.g1s=Math.max(0,+(m.sa-S.g1w/2).toFixed(2));S.g1t=Math.min(S.g1t,Math.max(3,Math.floor(m.a*.5)));say('Gate moved to the echo')}var vs=S.vel/1000;
+if(id=='cz'){S.zero=cl(+(S.zero+2*(m.sa-S.cz)/vs).toFixed(3),0,750);say('Zero = '+S.zero.toFixed(2)+' µs')}
+else{S.vel=cl(Math.round(S.vel*S.cv/m.sa),635,15240);say('Velocity = '+S.vel+' m/s')}
+save()}
+function dacAt(sa){var P=S.dpts;if(!P.length)return 0;if(sa<=P[0][0])return P[0][1];for(var i=1;i<P.length;i++)if(sa<=P[i][0]){var a=P[i-1],b=P[i];return a[1]+(b[1]-a[1])*(sa-a[0])/(b[0]-a[0])}return P[P.length-1][1]}
+function dsc(){return Math.pow(10,(S.ref+S.scan-S.dg0)/20)}
+function dadd(){var m=S.st1&&MEAS.g1;if(!m||m.a<3){say('Put gate 1 on the echo first');return}if(!S.dpts.length)S.dg0=S.ref+S.scan;
+S.dpts=S.dpts.filter(function(p){return Math.abs(p[0]-m.sa)>2});S.dpts.push([m.sa,m.a/dsc()]);S.dpts.sort(function(x,y){return x[0]-y[0]});if(S.dpts.length>1)S.don=1;say('DAC point '+S.dpts.length+' added');save()}
+function ddel(){S.dpts.pop();if(S.dpts.length<2)S.don=0;say('Last point deleted');save()}
+function dclr(){S.dpts=[];S.don=0;say('DAC cleared');save()}
+function A2(l,f){return{l:l,bt:1,act:f}}
+PI.dvw={t:'S',o:['DAC','TCG']};PI.don={t:'S',o:['Off','On']};
+G[3].p=[{l:'DAC Gain',id:'dac',fm:function(v){return v.toFixed(1)+' dB'}},{l:'View',id:'dvw'},A2('Add',dadd),A2('Delete',ddel),{l:'G1Start',id:'g1s',fm:f2},A2('Clear',dclr),{l:'DAC',id:'don'}];
+G[0].m[0][4]={l:'Gain Step',id:'step',fm:function(v){return v.toFixed(1)}};
+var dr=G[3].p;
+PI.awo={t:'S',o:['Off','On']};PI.dgo={t:'S',o:['Off','On']};PI.alen={t:'S',a:0,b:500,s:1,d:0,u:' mm'};PI.ers={t:'S',a:.5,b:10,s:.1,d:1,u:' mm'};
+function awsRef(){var m=S.st1&&MEAS.g1;if(!m||m.a<3){say('Put gate 1 on the reference echo');return}S.awb=+(S.ref+S.scan+20*Math.log10(80/m.a)).toFixed(1);say('B reference = '+S.awb+' dB');save()}
+function awsc(q){var A=S.ref+S.scan+20*Math.log10(80/Math.max(.1,q.a)),B=S.awb,C=Math.max(0,2*(q.sa/25.4-1));return{A:A,B:B,C:C,D:A-B-C}}
+function awcl(D){var th=S.th,r=Math.round(D);if(S.ang!=70||th<8||th>65)return '--';var t=th<=20?[5,6,7]:th<=38?[2,3,4]:[-2,1,3],c=r<=t[0]?'A':r<=t[1]?'B':r<=t[2]?'C':'D',rej=c=='A'||(c=='B'&&S.alen>20)||(c=='C'&&S.alen>50);return c+(rej?' REJ':' OK')}
+function awsv(q,sl){sl.forEach(function(s,i){R(s[0],s[1],30,26,CY);T(['A','B','C','D','CL'][i],s[0]+15,s[1]+13,11,'#fff','center',1)});if(!q)return ['---','---','---','---','---'];var a=awsc(q);return [a.A.toFixed(1),a.B.toFixed(1),a.C.toFixed(1),a.D.toFixed(1),awcl(a.D)]}
+function dgsRef(){var m=S.st1&&MEAS.g1;if(!m||m.a<3){say('Put gate 1 on the back wall echo');return}S.dgs=m.sa;S.dga=m.a;S.dgg=S.ref+S.scan;S.dgo=1;say('DGS reference set at '+m.sa.toFixed(1)+' mm');save()}
+function lam(){var p=PB.p();return MAT[E.mat][p.t=='a'?2:1]/1000/p.f}
+function avg(s){var sm=Math.max(s,PB.N()),sc=Math.pow(10,(S.ref+S.scan-S.dgg)/20);return S.dga*sc*(S.dgs/sm)*(Math.PI*S.ers*S.ers/(2*lam()*sm))}
+function ersx(q){var sm=Math.max(q.sa,PB.N()),sc=Math.pow(10,(S.ref+S.scan-S.dgg)/20);return Math.sqrt(q.a/(S.dga*sc)*(sm/S.dgs)*(2*lam()*sm/Math.PI))}
+function dgsv(q,sl,vl){var s=sl[4];R(s[0],s[1],30,26,CY);T('ERS',s[0]+15,s[1]+13,11,'#fff','center',1);vl[4]=q?ersx(q).toFixed(1):'---';return vl}
+G[3]=mkg(['DAC/\nTCG','DGS/\nAVG','AWS','API 5UE','Template'],[dr,[A2('Ref Echo',dgsRef),{l:'ERS',id:'ers'},{},{},{},{},{l:'DGS',id:'dgo'}],[A2('B Ref',awsRef),{l:'Thick',id:'th'},{l:'Length',id:'alen'},{},{},{},{l:'AWS',id:'awo'}],[],[]]);
+try{S.files=JSON.parse(localStorage.getItem('wut2f')||'[]')}catch(e){S.files=[]}
+var SU=['vel','zero','range','delay','ref','scan','step','g1s','g1w','g1t','g2s','g2w','g2t','st1','st2','al1','al2','md1','md2','m1','m2','tk','ang','th','xv','pr','xx','prf','pmd','pls','fq','prm','dac','don','dvw','dg0','awb','dgo','awo','ers','dgs','dga','dgg','alen','idt'],IDS=['Training','Weld 1','Weld 2','Weld 3','Plate 1','Pipe 1'];
+function snap(){var o={E:{en:E.en,dmp:E.dmp,rc:E.rc,fl:E.fl,rj:E.rj},dpts:JSON.parse(JSON.stringify(S.dpts))};SU.forEach(function(k){o[k]=S[k]});return o}
+function appl(o){SU.forEach(function(k){if(k in o)S[k]=o[k]});if(o.dpts)S.dpts=JSON.parse(JSON.stringify(o.dpts));if(o.E)for(var k in o.E)E[k]=o.E[k];E.f=PB.p().f;sv()}
+function saveF(){try{localStorage.setItem('wut2f',JSON.stringify(S.files))}catch(e){say('Storage full')}$('nf').textContent=S.files.length}
+function savRec(){var n='WZ'+pad(S.fid),m=S.st1&&MEAS.g1,r={n:n,id:S.idt,t:Date.now(),su:snap(),pr:PB.p().n,rd:null};
+if(m){r.rd={sa:m.sa,a:m.a};if(S.ang>0){r.rd.da=DAv(m.sa);r.rd.ra=m.sa*Math.sin(S.ang*Math.PI/180)-S.xv}if(S.awo){var q=awsc(m);r.rd.aws=[q.A,q.B,q.C,q.D,awcl(q.D)]}}
+try{var tc=document.createElement('canvas');tc.width=240;tc.height=180;tc.getContext('2d').drawImage(cv,0,0,240,180);r.th=tc.toDataURL('image/jpeg',.5)}catch(e){}
+S.files.push(r);if(S.files.length>40)S.files.shift();S.fid++;S.cur=S.files.length-1;saveF();say('Saved '+n);save()}
+function fopen(){if(!S.files.length){say('No saved files');return}S.cur=(S.cur+1)%S.files.length;var r=S.files[S.cur];appl(r.su);say('Opened '+r.n)}
+function fquick(){if(!S.files.length){say('No saved files');return}S.cur=S.files.length-1;appl(S.files[S.cur].su);say('Recalled '+S.files[S.cur].n)}
+function fcreate(){S.cur=-1;S.fid++;say('New file WZ'+pad(S.fid));save()}
+function fsel(){S.idt=IDS[(IDS.indexOf(S.idt)+1)%IDS.length];say('ID: '+S.idt);save()}
+function flast(){var r=S.files[S.files.length-1];if(!r){say('No saved files');return}S.idt=r.id;say('ID: '+S.idt);save()}
+function fdel(){if(S.cur<0||!S.files[S.cur]){say('Open a file first');return}var n=S.files[S.cur].n;S.files.splice(S.cur,1);S.cur=-1;saveF();say('Deleted '+n)}
+function fcopy(){if(S.cur<0||!S.files[S.cur]){say('Open a file first');return}var r=JSON.parse(JSON.stringify(S.files[S.cur]));r.n='WZ'+pad(S.fid);S.fid++;S.files.push(r);saveF();say('Copied to '+r.n)}
+function freset(){appl({vel:5920,zero:0,range:158.54,delay:0,ref:54.7,scan:6,g1s:15,g1w:20,g1t:40,g2s:45,g2w:20,g2t:30,st2:0,ang:0,th:25,xv:0,don:0,awo:0,dgo:0,dpts:[]});say('Settings reset')}
+function tsv(i){S.tpl[i]=snap();say('Template '+(i+1)+' saved');save()}
+function tld(i){if(!S.tpl[i]){say('Template '+(i+1)+' is empty');return}appl(S.tpl[i]);say('Template '+(i+1)+' loaded')}
+function frep(){rbuild();$('rpt').hidden=false;say('Report opened above the machine')}
+G[3].m[4]=[A2('Save 1',function(){tsv(0)}),A2('Save 2',function(){tsv(1)}),A2('Save 3',function(){tsv(2)}),A2('Load 1',function(){tld(0)}),A2('Load 2',function(){tld(1)}),A2('Load 3',function(){tld(2)}),{}];
+G[4].m[0]=[A2('Open',fopen),A2('Create',fcreate),A2('Thick Record',function(){TRC()}),A2('Quick Recall',fquick),{l:'Memo',bt:1},A2('Last ID',flast),A2('Select ID',fsel)];
+G[4].m[1]=[A2('Reset',freset),A2('Export',frep),{l:'Import',bt:1},{l:'Edit',bt:1},A2('Copy',fcopy),A2('Delete',fdel),{l:'Import Memo',bt:1}];
+function fx(v){return v==null?'-':(+v).toFixed(1)}
+function rtxt(){var L=['Wazeer UT Machine report '+new Date().toLocaleString(),'File | ID | Probe | Ang | SA | DA | RA | A% | AWS'];S.files.forEach(function(r){var d=r.rd||{};L.push([r.n,r.id,r.pr,r.su.ang,fx(d.sa),fx(d.da),fx(d.ra),fx(d.a),d.aws?'D '+d.aws[3].toFixed(1)+' '+d.aws[4]:'-'].join(' | '))});return L.join('\n')}
+function rbuild(){var P=$('rpt'),F=S.files,h=`<p><b style='text-align:left'>Inspection report</b> Wazeer’s UT Machine, ${new Date().toLocaleDateString()}</p>`;
+if(!F.length)h+='<p>No saved records yet. Press SAVE on the machine to log a reading.</p>';
+else{var td=function(x){return `<td style='border:1px solid var(--bd);padding:3px 5px'>${x}</td>`};h+=`<div style='overflow-x:auto'><table style='border-collapse:collapse;font-size:12px;width:100%'><tr>${['File','ID','Probe','Ang','SA','DA','RA','A%','AWS'].map(function(x){return `<th style='border:1px solid var(--bd);padding:3px 5px;text-align:left'>${x}</th>`}).join('')}</tr>`;
+F.slice(-12).forEach(function(r){var d=r.rd||{};h+='<tr>'+[r.n,r.id,r.pr,r.su.ang,fx(d.sa),fx(d.da),fx(d.ra),fx(d.a),d.aws?'D '+d.aws[3].toFixed(1)+' '+d.aws[4]:'-'].map(td).join('')+'</tr>'});h+='</table></div><p>Screens of the last records:</p><div style=\'display:flex;gap:6px;flex-wrap:wrap\'>';
+F.slice(-4).forEach(function(r){if(r.th)h+=`<figure style='margin:0;width:48%'><img src='${r.th}' style='width:100%;border-radius:4px' alt='${r.n}'><figcaption style='font-size:11px'>${r.n}</figcaption></figure>`});h+='</div>'}
+h+=`<div><button id='rp1' style='min-height:44px;margin:6px 8px 0 0;padding:0 14px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)'>Print or save PDF</button><button id='rp2' style='min-height:44px;margin:6px 8px 0 0;padding:0 14px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)'>Copy text</button><button id='rp3' style='min-height:44px;margin:6px 0 0;padding:0 14px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)'>Close</button></div><p id='rpm'></p>`;P.innerHTML=h;
+$('rp1').onclick=function(){try{window.print()}catch(e){$('rpm').textContent='Print is blocked here. Use Copy text.'}};
+$('rp2').onclick=function(){try{navigator.clipboard.writeText(rtxt()).then(function(){$('rpm').textContent='Report text copied.'},function(){$('rpm').textContent='Copy is blocked here.'})}catch(e){$('rpm').textContent='Copy is blocked here.'}};
+$('rp3').onclick=function(){P.hidden=true}}
+$('rb').onclick=function(){rbuild();$('rpt').hidden=!$('rpt').hidden};
+(function(){
+var QB=[['What does the crystal in a probe do?',['Converts electrical pulses to sound and back','Only amplifies echoes','Cools the probe','Stores the DAC curve'],0],['Why do we use couplant?',['To clean the surface','To remove the air gap','To cool the part','To increase gain'],1],['Echo 1 reads correctly but echo 2 is wrong. What is wrong?',['Zero offset','Gain','Velocity','Reject'],2],['Gain +6 dB changes echo height by about:',['x2','x1.5','x10','nothing'],0],['Near field of a probe is:',['D\u00b2 f / (4 v)','D f / v','v / (D f)','4 v / D\u00b2'],0],['70 deg probe, 20 mm plate. Half skip is about:',['20 mm','36 mm','55 mm','110 mm'],2],['SA = 60 mm, 70 deg, leg 1. Depth DA is about:',['20.5 mm','56.4 mm','60 mm','8 mm'],0],['A strong echo from one side and weak from the other usually means:',['Porosity','Lack of fusion','Slag','Lamination'],1],['Porosity echoes look like:',['One tall steady echo','Several small echoes that vanish quickly','Echo that moves along the screen','No echo'],1],['While building a DAC curve the gain must:',['Change at every hole','Stay constant','Be zero','Be maximum'],1],['AWS D1.1 indication rating d is:',['a + b + c','a - b - c','a x b','b - c'],1],['A dual probe is best for:',['Deep welds','Near surface and thin wall','Casting grain','Angle checks'],1],['The dead zone is:',['Region after the initial pulse where echoes are hidden','The end of the plate','Gate width','Noise floor'],0],['Higher probe frequency gives:',['More penetration','Better sensitivity but less penetration','Less resolution','No change'],1],['Which probe finds a lamination in plate?',['Straight beam','70 deg angle','Any angle','None'],0]],
+vw='g',qo=[],qi=0,qs=0,qd=0,qa=-1,P=$('exm'),NM={crack:'Crack',porosity:'Porosity',slag:'Slag',lof:'Lack of fusion',root:'Root defect'},ex=null;
+function el(t,h){var e=document.createElement(t);if(h)e.innerHTML=h;return e}
+function btn(t,f){var b=el('button',t);b.style.cssText='min-height:44px;margin:4px 6px 0 0;padding:0 14px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:14px;cursor:pointer';b.onclick=f;return b}
+function dpos(L){return S.vel/1000*(PB.td()+2*L/(MAT[E.mat][2]/1000)-S.zero)/2}
+function chk(){var p=PB.p(),an=p.t=='a',x=S.bp+PB.idx(),ta=(p.a+PB.aerr())*Math.PI/180,L=-x*Math.sin(ta)+Math.sqrt(Math.max(0,10000-x*x*Math.cos(ta)*Math.cos(ta)));
+return [[an,'Probe button: pick an angle probe.'],[S.bk==1,'Lab: Test piece = IIW V1 block.'],[an&&S.ang==p.a,'Machine 1/5 > Trig > Angle = '+(an?p.a:'probe angle')+'.'],[Math.abs(S.vel-MAT[E.mat][2])<65,'1/5 > Basic > Velocity close to 3240 m/s (shear).'],[an&&S.bk==1&&Math.abs(x)<1,'Drag the probe on the bench until the R100 echo is highest.'],[an&&S.bk==1&&Math.abs(dpos(L)-100)<.5,'1/5 > Auto Cal > Cal-Zero = 100, press P2 twice (gate on echo 1).'],[an&&S.bk==1&&Math.abs(dpos(2*L)-200)<1.5,'Echo 2 should read 200. Use Cal-Vel = 200 on echo 2, then Cal-Zero again.']]}
+function G(c){var k=chk(),h='<p><b>V1 calibration with an angle probe</b></p>',f=-1;k.forEach(function(q,i){h+='<div>'+(q[0]?'\u2713':'\u25cb')+' '+q[1]+'</div>';if(!q[0]&&f<0)f=i});h+=f<0?'<p><b>Calibration complete. Well done.</b></p>':'<p>Next: '+k[f][1]+'</p>';c.innerHTML=h}
+function Pr(c){var ts=el('select'),di=el('input'),po=el('input'),out=el('p');['crack','porosity','slag','lof','root'].forEach(function(t){var o=el('option',NM[t]);o.value=t;ts.appendChild(o)});di.type=po.type='number';di.step=po.step='0.1';di.placeholder='Depth in mm';po.placeholder='Position from weld centre in mm (minus = before)';[ts,di,po].forEach(function(x){x.style.cssText='display:block;width:100%;min-height:40px;margin:6px 0;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:14px;padding:0 8px;box-sizing:border-box'});
+c.appendChild(el('p','Level II test: calibrate, make a DAC with at least 3 points, find the hidden flaw in the weld plate, then report its type, depth and position.'));
+c.appendChild(btn('Start flaw test',function(){newW();S.bk=6;S.bp=-100;ex=1;sv();out.textContent='New hidden flaw placed. Open Lab, scan, then answer below.'}));
+c.appendChild(ts);c.appendChild(di);c.appendChild(po);
+c.appendChild(btn('Submit',function(){if(!ex){out.textContent='Press Start flaw test first.';return}var sc=0,n=[];if(ts.value==WD.ty){sc+=30;n.push('Type correct')}else n.push('Type was '+NM[WD.ty]);
+if(Math.abs(+di.value-WD.d)<=1.5){sc+=20;n.push('Depth ok')}else n.push('Depth was '+WD.d.toFixed(1)+' mm');
+if(Math.abs(+po.value-WD.x)<=3){sc+=20;n.push('Position ok')}else n.push('Position was '+WD.x.toFixed(1)+' mm');
+if(Math.abs(S.vel-3240)<65&&Math.abs(S.zero-PB.td())<.4){sc+=20;n.push('Calibration ok')}else n.push('Calibration was off');
+if(S.dpts.length>=3){sc+=10;n.push('DAC made')}else n.push('No DAC');
+WD.rev=1;ex=null;S.prog.p.push(sc);save();out.textContent='Score '+sc+' / 100. '+n.join('. ')+'.'}));c.appendChild(out)}
+function Qz(c){var go=function(){qo=[];while(qo.length<8){var r=Math.floor(Math.random()*QB.length);if(qo.indexOf(r)<0)qo.push(r)}qi=0;qs=0;qd=0;qa=-1;R()};
+if(qd){c.appendChild(el('p','Quiz finished: '+qs+' / '+qo.length));c.appendChild(btn('New quiz',go));return}
+if(!qo.length){c.appendChild(el('p','8 random questions from UT theory.'));c.appendChild(btn('Start quiz',go));return}
+var q=QB[qo[qi]];c.appendChild(el('p','<b>Q'+(qi+1)+' / '+qo.length+'.</b> '+q[0]));
+q[1].forEach(function(o,i){var b=btn(o,function(){if(qa>=0)return;qa=i;if(i==q[2])qs++;R()});b.style.display='block';b.style.width='100%';b.style.textAlign='left';if(qa>=0&&i==q[2])b.style.borderColor='#3a9d3a';if(qa==i&&i!=q[2])b.style.borderColor='#d85a30';c.appendChild(b)});
+if(qa>=0){c.appendChild(el('p',qa==q[2]?'Correct.':'Not correct. The right answer is highlighted.'));c.appendChild(btn(qi+1>=qo.length?'Finish':'Next',function(){qi++;qa=-1;if(qi>=qo.length){qd=1;S.prog.q.push(qs);save()}R()}))}}
+function Pg(c){var q=S.prog.q,p=S.prog.p;c.innerHTML='<p><b>Quiz scores</b> (out of 8): '+(q.slice(-6).join(', ')||'none yet')+'.<br>Best: '+(q.length?Math.max.apply(null,q):'-')+'</p><p><b>Flaw test scores</b> (out of 100): '+(p.slice(-6).join(', ')||'none yet')+'.<br>Best: '+(p.length?Math.max.apply(null,p):'-')+'</p>'}
+function R(){P.innerHTML='';var tb=el('div');[['g','Guide'],['p','Practical'],['q','Quiz'],['r','Progress']].forEach(function(t){var b=btn(t[1],function(){vw=t[0];R()});if(vw==t[0])b.style.borderColor='#3a9d3a';tb.appendChild(b)});P.appendChild(tb);var c=el('div');c.id='exc';P.appendChild(c);({g:G,p:Pr,q:Qz,r:Pg})[vw](c)}
+setInterval(function(){if(!P.hidden&&vw=='g'){var c=$('exc');if(c)G(c)}},800);
+$('eb').onclick=function(){R();P.hidden=!P.hidden};
+})();
+S.pg=null;var apd=0,RC=0,SC={bg:'#02060a',tr:'#6ee05a',gr:'rgba(255,255,255,.55)'},SCN=['Indoor','Outdoor','High contrast','Green mono'],SCH=[['#2bb2e6','#1f8fbd','#02060a','#6ee05a'],['#d9892b','#a8651a','#f2f2ec','#0b5d1e'],['#1565c0','#0d47a1','#000000','#ffffff'],['#0a7a0a','#075407','#001a00','#33ff33']];
+function apSC(){var c=SCH[S.cs];CY=c[0];CYD=c[1];SC.bg=c[2];SC.tr=c[3];SC.gr='rgba('+(S.cs==1?'0,0,0':'255,255,255')+','+[0,.55,.9][S.grid]+')'}
+var PGS={disp:{t:'Display Setup',it:function(){return[{l:'Color scheme',v:SCN[S.cs],c:function(d){S.cs=cl(S.cs+d,0,3);apSC()}},{l:'Grid',v:['Off','Dots','Bright'][S.grid],c:function(d){S.grid=cl(S.grid+d,0,2);apSC()}},{l:'Brightness',v:S.bri+' %',c:function(d){S.bri=cl(S.bri+d*5,60,120);cv.style.filter='brightness('+S.bri+'%)';$('bri').value=S.bri}}]}},
+meas:{t:'Meas Setup',it:function(){return[{l:'TH Res (mm)',v:S.thr?'0.1':'0.01',c:function(d){S.thr=d>0?1:0}},{l:'% Res',v:S.pcr?'0.1 %':'1 %',c:function(d){S.pcr=d>0?1:0}},{l:'AutoXX %',v:S.xx+' %',c:function(d){S.xx=cl(S.xx+d,10,95)}}]}},
+gen:{t:'General',it:function(){return[{l:'Key vibration',v:S.vib?'On':'Off',c:function(d){S.vib=d>0;$('vib').checked=S.vib}},{l:'Language',v:'English'}]}},
+about:{t:'About',it:function(){return[{l:'Wazeer’s UT Machine'},{l:'Training simulator, version 0.3.0'},{l:'Saved files',v:String(S.files.length)},{l:'Not a real instrument'}]}},
+clock:{t:'Clock',it:function(){var d=new Date();return[{l:'Date',v:d.toLocaleDateString()},{l:'Time',v:d.toLocaleTimeString()},{l:'Taken from the phone clock'}]}},
+opts:{t:'Software Options',it:function(){return[{l:'DAC/TCG',v:'On'},{l:'DGS/AVG',v:'On'},{l:'AWS D1.1',v:'On'},{l:'API 5UE',v:'Not available'},{l:'Templates',v:'On'},{l:'Data logger',v:'On'}]}},
+misc:{t:'Misc',it:function(){return[{l:'Reset all saved data',v:RC?'Press Right again':'Press Right',c:function(d){if(d<0){RC=0;return}if(RC){try{localStorage.clear()}catch(e){}location.reload()}else RC=1}}]}}};
+function opg(id){S.pg=id;S.pi=0;RC=0;var f=PGS[id].it();for(var i=0;i<f.length;i++)if(f[i].c){S.pi=i;break}}
+function pgkey(k){var its=PGS[S.pg].it(),n=its.length;if(k=='esc'||k=='ok'||k=='next'){S.pg=null;return}if(k=='u'||k=='d'){S.pi=cl(S.pi+(k=='u'?-1:1),0,n-1);return}if(k=='l'||k=='r'){var it=its[S.pi];if(it&&it.c){it.c(k=='r'?1:-1);save()}}}
+function drawPg(){var pg=PGS[S.pg],its=pg.it(),ed=its.some(function(x){return x.c});R(0,0,640,480,'#0a1a26');R(0,0,640,34,CY);T(pg.t,16,17,18,'#fff',0,1);
+its.forEach(function(it,i){var y=50+i*44,on=i==S.pi&&it.c;R(14,y,612,38,on?'#6fd98a':'#123247');T(it.l,28,y+19,17,on?'#06361c':'#fff',0,on?1:0);if(it.v!=null)T(it.v,612,y+19,17,on?'#06361c':'#7fe3ff','right',1)});
+T(ed?'Up and Down: choose   Left and Right: change   ESC: back':'ESC: back',16,462,14,'#9fb4c9')}
+G[2].m[0]=[A2('Display Setup',function(){opg('disp')}),A2('Grid',function(){S.grid=(S.grid+1)%3;apSC();say('Grid: '+['Off','Dots','Bright'][S.grid]);save()}),{},{},{},{},{}];
+G[2].m[1]=[A2('Reading Setup',function(){opg('meas')}),{l:'Unit',bt:1},A2('TH Res',function(){opg('meas')}),A2('% Res',function(){opg('meas')}),{l:'A-Out',bt:1},{l:'Special',bt:1},{l:'AutoXX %',id:'xx'}];
+G[2].m[2]=[A2('General',function(){opg('gen')}),A2('About',function(){opg('about')}),A2('Clock',function(){opg('clock')}),A2('SW Options',function(){opg('opts')}),A2('Misc',function(){opg('misc')}),{l:'Edit Param.',bt:1},{}];
+function DAv(sa){var c=sa*Math.cos(S.ang*Math.PI/180),th=S.th,l=Math.floor(c/th);return l%2==0?c-l*th:(l+1)*th-c}
+function auto(){var m=S.st1&&MEAS.g1;if(!m||m.a<.5){say('No echo in gate 1');return}S.scan=cl(S.scan+20*Math.log10(S.xx/m.a),-S.ref,110-S.ref);say('Auto XX%: echo set to '+S.xx+'%')}
+function sv(){save();try{localStorage.setItem('wut2e',JSON.stringify(E))}catch(e){}}
+var ENG={trace:function(SW){
+var m=MAT[E.mat],vt=m[1]/1000,T=E.th,f=E.f,gf=Math.pow(10,(S.ref+S.scan-60.7)/20)*PB.sens(),en=[0,.5,1,1.5,2][E.en],tau=[1,1.4,2,3][E.dmp]/(2*f),tr=[.4,.65,1,1.4][E.dmp],
+fb=FLT[E.fl].split('-'),lo=fb[0]=='DC'?0:+fb[0],hi=+fb[1],rs=f<lo?Math.pow(f/lo,2):f>hi?Math.pow(hi/f,2):1,nf=Math.min(1.2,Math.max(.3,Math.sqrt((hi-lo)/10))),vs=S.vel/1000,st=S.range/(SW-1),dt=2*st/vs,tw=2*Math.PI*f,tk=[],ak=[];
+for(var k=1;k<=(BL.on()?0:40);k++){var A=62.5*gf*en*rs*PB.sp(k*T)*Math.pow(10,-(m[3]*f*2*T*k)/20);if(A<.15)break;tk.push(PB.td()+2*k*T/vt);ak.push(A)}
+PB.extra(tk,ak,gf*en);BL.add(tk,ak,gf*en*rs,m,f);var out=[];
+for(var i=0;i<SW;i++){var Wn=Math.max(dt,1/f),t0=S.zero+2*(S.delay+i*st)/vs-Wn/2,mx=0,mn=0;
+for(var s=0;s<8;s++){var t=t0+Wn*(s+.5)/8,v=0;
+if(t>=0&&t<6*tr)v+=PB.rg()*100*gf*en*Math.exp(-t/tr)*Math.cos(tw*t);
+for(var j=0;j<tk.length;j++){var x=t-tk[j];if(x>-3*tau&&x<3*tau)v+=ak[j]*Math.exp(-(x*x)/(tau*tau))*Math.cos(tw*x)}
+if(v>mx)mx=v;if(v<mn)mn=v}
+var a=(E.rc==0||E.rc==3)?Math.max(mx,-mn):E.rc==1?Math.max(mx,0):Math.max(-mn,0);
+a+=(.5+Math.random()*1.5)*Math.sqrt(gf*en)*m[4]*(f/2.25)*nf*(E.rc?.7:1);
+if(a<E.rj)a=0;out.push(Math.min(100,a))}
+return out}};
+var LB=[{k:'mat',l:'Material',o:MAT.map(function(q){return q[0]})},{k:'th',l:'Thickness',a:5,b:100,c:1,u:' mm'},{k:'f',l:'Probe frequency',o:['1 MHz','2.25 MHz','4 MHz','5 MHz','10 MHz'],v:[1,2.25,4,5,10]},{k:'dmp',l:'Damping',o:['Low','Medium','High','Very high']},{k:'en',l:'Pulser energy',o:['Low','Medium','High','Max']},{k:'rc',l:'Rectification',o:['Full wave','Positive half','Negative half']},{k:'fl',l:'Filter',o:['Broadband','1 MHz','2.25 MHz','5 MHz','10 MHz']},{k:'rj',l:'Reject',a:0,b:80,c:1,u:' %'},{k:'vel',s:1,l:'Machine velocity',a:2000,b:7000,c:10,u:' m/s'},{k:'zero',s:1,l:'Machine zero',a:0,b:20,c:.05,u:' µs'}];
+LB=LB.filter(function(q){return ['mat','th'].indexOf(q.k)>=0});LB.forEach(function(it){var w=document.createElement('label'),sp=document.createElement('span'),tg=it.s?S:E;sp.textContent=it.l;w.appendChild(sp);
+if(it.o){var se=document.createElement('select');it.o.forEach(function(o,i){var op=document.createElement('option');op.textContent=o;op.value=i;se.appendChild(op)});var cu=it.v?it.v.indexOf(tg[it.k]):tg[it.k];se.value=cu<0?0:cu;se.onchange=function(){tg[it.k]=it.v?it.v[+se.value]:+se.value;sv()};w.appendChild(se)}
+else{var r=document.createElement('input'),b=document.createElement('b');r.type='range';r.min=it.a;r.max=it.b;r.step=it.c;r.value=tg[it.k];b.textContent=r.value+it.u;r.oninput=function(){tg[it.k]=+r.value;b.textContent=r.value+it.u;sv()};w.appendChild(r);w.appendChild(b)}
+$('lc').appendChild(w)});
+(function(){
+function el(t,x){var e=document.createElement(t);if(x)e.innerHTML=x;return e}
+var C=$('lc'),sel=el('select'),sl=el('input'),sb=el('b'),sp=el('span','Probe position'),lb=el('label'),lb2=el('label'),dv=$('bench'),ht=el('p');
+['Plate (lab)','IIW V1 block','V2 block','Step wedge, 5 to 25 mm','SDH DAC block','V1 angle scale (hole)','Weld plate (hidden flaw)','Plate (hidden lamination)','Corroded plate (thickness map)','Flat bottom hole block (FBH)','Resolution block (85, 91, 100 mm)','Pipe (curved surface, OD 150, wall 15)','Forging (grain noise, hidden flaws)'].forEach(function(t,i){var o=el('option',t);o.value=i;sel.appendChild(o)});sel.value=S.bk;sl.type='range';
+lb2.appendChild(sp);lb2.appendChild(sl);lb2.appendChild(sb);lb.appendChild(el('span','Test piece'));lb.appendChild(sel);
+var lb3=el('label'),sw3=el('input'),sv3=el('b');sw3.type='range';sw3.min=-40;sw3.max=40;sw3.step=1;sw3.value=S.sw;lb3.appendChild(el('span','Probe swivel'));lb3.appendChild(sw3);lb3.appendChild(sv3);
+function swv(){sv3.textContent=(S.sw>0?'+':'')+S.sw+'\u00b0'}swv();
+sw3.oninput=function(){S.sw=+sw3.value;swv();draw();sv()};
+setInterval(function(){if(+sw3.value!==S.sw){sw3.value=S.sw;swv();draw()}},500);
+C.insertBefore(lb3,C.firstChild);C.insertBefore(lb2,C.firstChild);C.insertBefore(lb,C.firstChild);C.appendChild(ht);
+var RVF=0,wtl=el('label'),wts=el('select'),fgl=el('div'),fgb=el('button','Reveal flaws'),fgn=el('button','New forging');
+wts.innerHTML="<option value='0'>V groove</option><option value='1'>X groove (double V)</option>";wtl.appendChild(el('span','Weld type'));wtl.appendChild(wts);wts.onchange=function(){WT=+wts.value;bn.click()};C.appendChild(wtl);
+fgb.onclick=function(){RVF=!RVF;fgb.textContent=RVF?'Hide flaws':'Reveal flaws';draw()};fgn.onclick=function(){nfg();RVF=0;fgb.textContent='Reveal flaws';draw()};fgl.appendChild(fgb);fgl.appendChild(fgn);C.appendChild(fgl);
+var REC=[],RV=0,tp=el('div'),bsv=el('div'),ts=el('p'),tbs=el('div'),b1=el('button','Record reading'),b2=el('button','Auto scan'),b3=el('button','Clear'),b4=el('button','Reveal true profile'),b5=el('button','New plate');
+function rbs(){var X=function(x){return 16+(x+110)*1.4},Y=function(z){return 16+z*3.6},s='',sg=[],seg=[],mn=null,ng=0,nn=0;
+REC.forEach(function(r){if(r.t==null){ng++;if(seg.length)sg.push(seg);seg=[];return}nn++;seg.push(r);if(!mn||r.t<mn.t)mn=r});if(seg.length)sg.push(seg);
+s+=`<rect x='16' y='16' width='308' height='72' fill='#2a3034' stroke='#5F5E5A'/><line x1='16' y1='${Y(20)}' x2='324' y2='${Y(20)}' stroke='#9aa5ae' stroke-dasharray='3 3'/>`;
+sg.forEach(function(g){s+=`<polyline fill='none' stroke='#7dd3fc' stroke-width='1.2' points='${g.map(function(r){return X(r.x)+','+Y(Math.min(22,r.t))}).join(' ')}'/>`});
+REC.forEach(function(r){if(r.t==null)s+=`<text x='${X(r.x)}' y='${Y(10)}' text-anchor='middle' style='fill:#e24b4a;font-size:10px'>x</text>`;else s+=`<circle cx='${X(r.x)}' cy='${Y(Math.min(22,r.t))}' r='2' fill='${r.t>=18?'#5fd14e':r.t>=14?'#e6b422':'#e24b4a'}'/>`});
+s+=`<text x='4' y='11' style='fill:#9aa5ae;font-size:8px'>Depth (mm). Dashed line = 20 mm nominal</text><text x='16' y='100' style='fill:#9aa5ae;font-size:8px'>-110</text><text x='170' y='100' text-anchor='middle' style='fill:#9aa5ae;font-size:8px'>0</text><text x='324' y='100' text-anchor='end' style='fill:#9aa5ae;font-size:8px'>110 mm</text>`;
+bsv.innerHTML=`<svg width='100%' viewBox='0 0 340 106' role='img'><title>B-scan of thickness readings</title>${s}</svg>`;
+ts.textContent=nn?nn+' readings'+(ng?', '+ng+' with no echo (x)':'')+'. Thinnest: '+mn.t.toFixed(2)+' mm at '+(+mn.x).toFixed(0)+' mm'+(S.bk==8?' ('+((20-mn.t)/20*100).toFixed(0)+'% wall loss).':'.'):(ng?ng+' points with no echo. Check Gate 1 and the dual probe mode.':'No readings yet. Record a reading or run Auto scan.');tp.style.display=(S.bk==8||REC.length)?'':'none'}
+function recOne(){if(!S.on){say('Power on first');return}var g=MEAS.g1;if(!g){say('No echo in Gate 1');return}REC.push({x:+S.bp,t:+g.sa});if(REC.length>300)REC.shift();say('Rec '+REC.length+': '+g.sa.toFixed(2)+' mm');rbs()}
+TRC=recOne;
+b1.onclick=recOne;b3.onclick=function(){REC.length=0;rbs()};
+b4.onclick=function(){RV=!RV;b4.textContent=RV?'Hide true profile':'Reveal true profile';draw()};
+b5.onclick=function(){ncr();REC.length=0;RV=0;b4.textContent='Reveal true profile';rbs();draw()};
+b2.onclick=function(){if(S.bk!=8){ts.textContent='Auto scan needs the Corroded plate test piece.';return}if(!S.on){ts.textContent='Power on the machine first.';return}if(!S.st1){ts.textContent='Gate 1 is off. Turn it on and put it around the back wall echo.';return}
+var keep=S.bp;REC.length=0;for(var x=-105;x<=105;x+=5){S.bp=x;tr=ENG.trace(472);var g=GM(S.g1s,S.g1w,S.g1t,S.m1,472);REC.push({x:x,t:g?g.sa:null})}S.bp=keep;sl.value=S.bp;val();draw();rbs();sv()};
+[b1,b2,b3,b4,b5].forEach(function(b){tbs.appendChild(b)});tp.appendChild(el('p','<b>Thickness record and B-scan</b>'));tp.appendChild(bsv);tp.appendChild(ts);tp.appendChild(tbs);C.appendChild(tp);rbs();
+function val(){sb.textContent=S.bk==3?'Step '+Math.round(S.bp):(+S.bp).toFixed(1)+' mm'}
+function cfg(){var k=S.bk;lb2.style.display=k?'':'none';if(k==3){sl.min=1;sl.max=5;sl.step=1;sp.textContent='Step'}else if(k==4){sl.min=5;sl.max=115;sl.step=.2;sp.textContent='Probe position'}else if(k==5){sl.min=-65;sl.max=35;sl.step=.2;sp.textContent='Probe on angle scale'}else if(k>5){sl.min=-110;sl.max=110;sl.step=.2;sp.textContent=k==6?'Probe vs weld centre':'Probe position'}else{sl.min=-30;sl.max=30;sl.step=.2;sp.textContent='Probe vs centre mark'}sl.value=S.bp;val();draw();tp.style.display=(S.bk==8||REC.length)?'':'none';wtl.style.display=S.bk==6?'':'none';fgl.style.display=S.bk==12?'':'none'}
+function draw(){var k=S.bk,p=PB.p(),an=p.t=='a',th=an?p.a*Math.PI/180:0,b=+S.bp,s='',st=`fill='#d6d8dc' stroke='#5F5E5A'`;
+if(k==1||k==2){var c0=110,y0=24,q=.8,x=c0+q*b,bx=c0+q*(b+PB.idx());
+if(k==1){var pt=[[c0-40*q,y0],[c0+100*q,y0]];for(var i=0;i<=12;i++){var ph=Math.asin(.7)*i/12;pt.push([c0+100*q*Math.cos(ph),y0+100*q*Math.sin(ph)])}pt.push([c0-40*q,y0+60]);s+=`<polygon points='${pt.map(function(z){return z.join(',')}).join(' ')}' ${st}/>`}
+else s+=`<rect x='${c0-40*q}' y='${y0}' width='${100*q}' height='${50*q}' ${st}/><path d='M${c0+25*q} ${y0} A${25*q} ${25*q} 0 0 1 ${c0} ${y0+25*q}' fill='none' stroke='#5F5E5A'/><path d='M${c0+50*q} ${y0} A${50*q} ${50*q} 0 0 1 ${c0} ${y0+50*q}' fill='none' stroke='#5F5E5A'/>`;
+var ln=(k==1?100:50)*q;s+=`<rect x='${x-22}' y='${y0-9}' width='24' height='9' fill='#378ADD'/><line x1='${bx}' y1='${y0}' x2='${bx+(an?Math.sin(th):0)*ln}' y2='${y0+(an?Math.cos(th)*ln:40)}' stroke='#0F6E56' stroke-width='2'/><line x1='${c0}' y1='${y0-12}' x2='${c0}' y2='${y0+4}' stroke='#E24B4A' stroke-width='2'/>`}
+else if(k==3){var T1=[5,10,15,20,25],ix=Math.round(b)-1;T1.forEach(function(t,i){s+=`<rect x='${30+i*50}' y='${110-t*3}' width='50' height='${t*3}' ${st}${ix==i?` stroke-width='3'`:''}/>`});s+=`<rect x='${43+ix*50}' y='${110-T1[ix]*3-9}' width='24' height='9' fill='#378ADD'/>`}
+else if(k==4){var q2=1.5,x1=10+q2*b;s+=`<rect x='10' y='24' width='270' height='75' ${st}/>`;for(var i=0;i<5;i++)s+=`<circle cx='${10+q2*(40+30*i)}' cy='${24+q2*20*(i+1)*.342}' r='2.5' fill='#2c2c2a'/>`;s+=`<rect x='${x1-22}' y='15' width='24' height='9' fill='#378ADD'/><line x1='${x1}' y1='24' x2='${x1+(an?75*Math.tan(th):0)}' y2='99' stroke='#0F6E56' stroke-width='2'/>`}
+if((k==1||k==2)&&an){var vsh=MAT[E.mat][2]/1000,xx=b+PB.idx(),ta=(p.a+PB.aerr())*Math.PI/180,LL=k==1?-xx*Math.sin(ta)+Math.sqrt(Math.max(0,10000-xx*xx*Math.cos(ta)*Math.cos(ta))):25,ww=Math.exp(-xx*xx/64),dp=function(L){return S.vel/1000*(PB.td()+2*L/vsh-S.zero)/2},t1=k==1?100:25,t2=k==1?200:50,L2=k==1?2*LL:50;
+s+=`<text x='4' y='94' style='fill:#cfd8de;font-size:9px'>Echo strength ${(ww*100).toFixed(0)}%${ww>.95?' (peak)':', drag toward the red mark'}. Echo 1 reads ${dp(LL).toFixed(1)} mm, should be ${t1}.</text><text x='4' y='104' style='fill:#cfd8de;font-size:9px'>Echo 2 reads ${dp(L2).toFixed(1)} mm, should be ${t2}.${dp(LL)>S.range?' Raise Range.':''}</text>`}
+if(k==6||k==7){var X6=function(x){return 170+1.5*x},y6=50,sg=b<0?1:-1,bx6=b+(k==6?sg*PB.idx():0),tn6=Math.tan((p.a+PB.aerr())*Math.PI/180);
+s+=`<rect x='${X6(-110)}' y='${y6}' width='330' height='30' ${st}/>`;
+if(k==6){s+=`<polygon points='${WLD(X6,function(z){return y6+1.5*z})}' fill='#a9a39a' stroke='#5F5E5A'/><rect x='${X6(b)-(b<0?22:0)}' y='${y6-9}' width='22' height='9' fill='#378ADD'/>`;
+var Y6=function(z){return y6+1.5*z};if(an)s+=BSV(X6,Y6,1.5,bmx(b,WD.rev?WD:NOSH));if(WD.rev)s+=WSV(X6,Y6,1.5,WD);s+=`<text x='130' y='116' style='fill:#9aa5ae;font-size:9px'>Probe ${b.toFixed(1)} mm from weld centre</text>`}
+else{var Y7=function(z){return y6+1.5*z};s+=`<rect x='${X6(b)-11}' y='${y6-9}' width='22' height='9' fill='#378ADD'/>`+BSV(X6,Y7,1.5,WB(b,1,0,LM.rev?LM:NOSH));if(LM.rev)s+=WSV(X6,Y7,1.5,LM)}}
+if(k==5){var at5=((p.a||0)+PB.aerr())*Math.PI/180,X5=function(x){return 20+2.6*(x+65)},bx5=b+PB.idx(),dg=Math.atan2(50-b,30)*180/Math.PI;
+s+=`<rect x='20' y='24' width='315' height='80' ${st}/><circle cx='${X5(50)}' cy='102' r='10' fill='#2c2c2a'/>`;
+for(var a5=35;a5<=75;a5+=5){var tx=X5(50-30*Math.tan(a5*Math.PI/180));s+=`<line x1='${tx}' y1='24' x2='${tx}' y2='32' stroke='#5F5E5A'/><text x='${tx}' y='20' text-anchor='middle' style='fill:#9aa5ae;font-size:8px'>${a5}</text>`}
+s+=`<rect x='${X5(b)-22}' y='15' width='24' height='9' fill='#378ADD'/><line x1='${X5(bx5)}' y1='24' x2='${X5(bx5)+78*Math.tan(at5)}' y2='102' stroke='#0F6E56' stroke-width='2'/><text x='130' y='116' style='fill:#9aa5ae;font-size:9px'>Index mark at ${dg>=30&&dg<=80?dg.toFixed(1)+' deg':'---'}</text>`}
+if(k==12){var X12=function(x){return 170+1.5*x};s+=`<rect x='${X12(-110)}' y='24' width='330' height='72' ${st}/>`;if(RVF)FG.forEach(function(h){s+=`<circle cx='${X12(h[0])}' cy='${24+h[1]*.72}' r='${Math.max(2,h[2]*.8)}' fill='#E24B4A'/><text x='${X12(h[0])}' y='${24+h[1]*.72-6}' text-anchor='middle' style='fill:#2c2c2a;font-size:8px'>${h[1].toFixed(0)} mm</text>`});s+=`<rect x='${X12(b)-12}' y='15' width='24' height='9' fill='#378ADD'/><line x1='${X12(b)}' y1='24' x2='${X12(b)}' y2='96' stroke='#0F6E56' stroke-width='1.5'/><text x='4' y='108' style='fill:#cfd8de;font-size:9px'>Forging 100 mm thick. ${RVF?'Flaws shown.':'3 hidden flaws. Scan to find them.'}</text>`}
+if(k==9){var X9=function(x){return 170+1.5*x},Y9=function(z){return 24+z*.9};s+=`<rect x='${X9(-110)}' y='24' width='330' height='72' ${st}/>`;[[-60,20,2],[0,40,3],[60,60,5]].forEach(function(h){s+=`<rect x='${X9(h[0])-Math.max(1.5,h[2]*.75)}' y='${Y9(h[1])}' width='${Math.max(3,h[2]*1.5)}' height='${96-Y9(h[1])}' fill='#2c2c2a'/><text x='${X9(h[0])}' y='${Y9(h[1])-3}' text-anchor='middle' style='fill:#2c2c2a;font-size:8px'>${h[1]} / ${h[2]}</text>`});s+=`<rect x='${X9(b)-12}' y='15' width='24' height='9' fill='#378ADD'/><line x1='${X9(b)}' y1='24' x2='${X9(b)}' y2='96' stroke='#0F6E56' stroke-width='1.5'/><text x='4' y='108' style='fill:#cfd8de;font-size:9px'>Holes: depth / diameter (mm). Back wall at 80 mm.</text>`}
+if(k==10){s+=`<rect x='60' y='24' width='220' height='72' ${st}/>`;[85,91,100].forEach(function(z){var yy=24+z*.72;s+=`<line x1='100' y1='${yy}' x2='240' y2='${yy}' stroke='#2c2c2a' stroke-width='2'/><text x='250' y='${yy+3}' style='fill:#2c2c2a;font-size:8px'>${z}</text>`});s+=`<rect x='158' y='15' width='24' height='9' fill='#378ADD'/><line x1='170' y1='24' x2='170' y2='96' stroke='#0F6E56' stroke-width='1.5'/><text x='4' y='108' style='fill:#cfd8de;font-size:9px'>Reflectors at 85, 91 and 100 mm. Can the probe separate them?</text>`}
+if(k==11){var Ro=75,Ri=60,sc=.62,ccx=170,ccy=62,pt=function(r,a){return [ccx+r*sc*Math.sin(a),ccy-r*sc*Math.cos(a)]},ph=(b+PB.idx())/Ro,pp=pt(Ro,ph),qq,ta=an?(p.a+PB.aerr())*Math.PI/180:0,Ro2=Ro*sc,Ri2=Ri*sc;
+s+=`<path fill-rule='evenodd' d='M${ccx-Ro2} ${ccy} a${Ro2} ${Ro2} 0 1 0 ${2*Ro2} 0 a${Ro2} ${Ro2} 0 1 0 ${-2*Ro2} 0 M${ccx-Ri2} ${ccy} a${Ri2} ${Ri2} 0 1 0 ${2*Ri2} 0 a${Ri2} ${Ri2} 0 1 0 ${-2*Ri2} 0' fill='#d6d8dc' stroke='#5F5E5A'/>`;
+var n1=pt(Ri,.4),n2=pt(Ri+6,.4);s+=`<line x1='${n1[0]}' y1='${n1[1]}' x2='${n2[0]}' y2='${n2[1]}' stroke='#E24B4A' stroke-width='3'/>`;
+if(an){var sb=Ro*Math.sin(ta)/Ri;if(sb<1){qq=pt(Ri,ph+Math.asin(sb)-ta);s+=`<line x1='${pp[0]}' y1='${pp[1]}' x2='${qq[0]}' y2='${qq[1]}' stroke='#0F6E56' stroke-width='2'/>`}else{var dx=-Math.sin(ph)*Math.cos(ta)+Math.cos(ph)*Math.sin(ta),dy=Math.cos(ph)*Math.cos(ta)+Math.sin(ph)*Math.sin(ta);s+=`<line x1='${pp[0]}' y1='${pp[1]}' x2='${pp[0]+dx*30}' y2='${pp[1]+dy*30}' stroke='#0F6E56' stroke-width='2' stroke-dasharray='3 3'/><text x='4' y='11' style='fill:#e6b422;font-size:9px'>Beam never reaches</text><text x='4' y='22' style='fill:#e6b422;font-size:9px'>the inner wall (max ${(Math.asin(Ri/Ro)*180/Math.PI).toFixed(0)} deg)</text>`}}else{qq=pt(Ri,ph);s+=`<line x1='${pp[0]}' y1='${pp[1]}' x2='${qq[0]}' y2='${qq[1]}' stroke='#0F6E56' stroke-width='2'/>`}
+s+=`<rect x='${pp[0]-12}' y='${pp[1]-9}' width='24' height='9' fill='#378ADD' transform='rotate(${ph*180/Math.PI} ${pp[0]} ${pp[1]})'/><text x='336' y='10' text-anchor='end' style='fill:#9aa5ae;font-size:9px'>Red mark = notch</text>`}
+if(k==8){var X8=function(x){return 170+1.5*x},Y8=function(z){return 30+3*z},pl8=[X8(-110)+',30',X8(110)+',30'];for(var u8=110;u8>=-110;u8-=2)pl8.push(X8(u8)+','+Y8(RV?TH8(u8):20));s+=`<polygon points='${pl8.join(' ')}' ${st}/><rect x='${X8(b)-12}' y='21' width='24' height='9' fill='#378ADD'/><line x1='${X8(b)}' y1='30' x2='${X8(b)}' y2='${Y8(RV?TH8(b):20)}' stroke='#0F6E56' stroke-width='2'/><text x='4' y='108' style='fill:#cfd8de;font-size:9px'>${RV?'True back wall shown.':'Back wall damage is hidden. Scan to find it.'}</text>`}
+if(S.sw)s=s.replace(/<rect x='([-\d.]+)' y='([-\d.]+)' width='([\d.]+)' height='(\d+)' fill='#378ADD'\/>/g,function(m,x,y,w,h){return m.replace('/>',' transform=\'rotate('+S.sw+' '+(+x+w/2)+' '+(+y+ +h)+')\'/>')});
+dv.innerHTML=k?`<svg width='100%' viewBox='0 0 340 120' role='img'><title>Calibration block with probe</title>${s}<text x='4' y='116' style='fill:#9aa5ae;font-size:9px'>Drag the probe</text></svg>`:'';
+if(typeof rv!='undefined'&&rv&&rv.dataset.on==''+k&&k>5)rv.innerHTML=RT+SEC();ht.textContent=k==1?(an?'V1: set Velocity 3240 and Range 250 first, then peak the R100 echo. Echo 1 is at 100 mm, echo 2 at 200 mm. The probe position where it peaks is the beam index (wear moves it by '+PB.idx().toFixed(1)+' mm).':'V1 with a straight probe: 25 mm thickness, echoes every 25 mm.'):k==2?(an?'V2: angle probe gives the R25 and R50 echoes at 25 and 50 mm.':'V2 with a straight probe: 12.5 mm thickness, echoes every 12.5 mm.'):k==3?'Step wedge: pick a step. Use a straight, dual or delay line probe. Echoes repeat at the step thickness.':k==4?(an?'DAC block: slide the probe to find each hole. The echo sits at that hole sound path.':'Straight probe on the DAC block: 50 mm back wall echoes.'):k==5?'V1 angle scale: slide the probe until the hole echo is highest. The scale reading under the index mark is the real beam angle. Compare it with the angle printed on the probe.':k==6?'Weld plate, 20 mm thick. Set Trig > Thick = 20 and Angle to your probe. Scan from both sides, peak any echo, read SA, DA and RA. Root and cap echoes are geometry, not flaws. Press Reveal to check.':k==7?'Plate with a lamination. Use a straight probe and slide along the plate. Where the back wall echo drops and a new shallow echo appears, that is the lamination.':''}
+sel.onchange=function(){S.bk=+sel.value;if(S.bk==8){ncr();REC.length=0;RV=0;rbs()}if(S.bk==12){nfg();RVF=0;fgb.textContent='Reveal flaws'}S.bp=S.bk==3?1:S.bk==4?12:S.bk==5?30:S.bk>5?-100:-5;sl.value=S.bp;cfg();sv()};
+sl.oninput=function(){S.bp=+sl.value;val();draw();sv()};
+var RT='',bw=el('div'),rv=el('p'),bn=el('button','New flaw'),br=el('button','Reveal');[bn,br].forEach(function(x){x.style.cssText='min-height:44px;margin:4px 8px 0 0;padding:0 14px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:14px'});
+bw.appendChild(bn);bw.appendChild(br);C.appendChild(bw);C.appendChild(rv);
+bn.onclick=function(){newW();S.bp=-100;sl.value=S.bp;val();draw();rv.dataset.on='';rv.textContent='New hidden flaw placed. Scan and find it.'};
+br.onclick=function(){var t;if(S.bk==6){WD.rev=1;t='Flaw: '+({crack:'Crack (branches, tip diffraction)',porosity:'Porosity cluster',slag:'Slag (tilted lens)',lof:'Lack of fusion on the groove face',root:'Root defect (incomplete penetration)'})[WD.ty]+', depth '+WD.d.toFixed(1)+' mm, '+Math.abs(WD.x).toFixed(1)+' mm '+(WD.x<0?'before':'after')+' the weld centre.'}else{LM.rev=1;t='Lamination at depth '+LM.d.toFixed(1)+' mm, from '+LM.s.toFixed(0)+' to '+(LM.s+LM.l).toFixed(0)+' mm.'}RT=t;rv.dataset.on=''+S.bk;rv.innerHTML=RT+SEC();draw()};
+setInterval(function(){bw.style.display=S.bk==6||S.bk==7?'':'none'},300);
+dv.addEventListener('pointerdown',function(e){if(!S.bk)return;dv.setPointerCapture(e.pointerId);mv(e)});
+dv.addEventListener('pointermove',function(e){if(e.buttons)mv(e)});
+function mv(e){var r=dv.getBoundingClientRect(),x=(e.clientX-r.left)*340/r.width,k=S.bk,v;
+if(k==1||k==2)v=cl((x-110)/.8,-30,30);else if(k==3)v=cl(Math.floor((x-30)/50)+1,1,5);else if(k==4)v=cl((x-10)/1.5,5,115);else if(k>5)v=cl((x-170)/1.5,-110,110);else v=cl((x-20)/2.6-65,-65,35);
+S.bp=+v.toFixed(1);sl.value=S.bp;val();draw();sv()}
+setInterval(draw,500);
+$('lb').addEventListener('click',cfg);cfg();
+})();
+$('lb').onclick=function(){$('lab').hidden=!$('lab').hidden};
+var _tr=ENG.trace;ENG.trace=function(SW){var o=_tr(SW);if(S.don&&S.dvw==1&&S.dpts.length>1){var st=S.range/(SW-1),dk=dsc()*Math.pow(10,S.dac/20);for(var i=0;i<SW;i++){var d=dacAt(S.delay+i*st)*dk;if(d>.5)o[i]=Math.min(100,o[i]*80/d)}}return o};
+function R(x,y,w,h,c){cx.fillStyle=c;cx.fillRect(x,y,w,h)}
+function T(s,x,y,sz,c,al,b){cx.fillStyle=c;cx.font=(b?'700 ':'400 ')+sz+'px Arial,Helvetica,sans-serif';cx.textAlign=al||'left';cx.textBaseline='middle';cx.fillText(s,x,y)}
+function box(x,y,w,h,c,k){R(x,y,w,h,c);if(k)hits.push({x:x,y:y,w:w,h:h,k:k})}
+var CY='#2bb2e6',CYD='#1f8fbd';
+var _tw=ENG.trace;ENG.trace=function(SW){var o=_tw(SW),w=S.pw/100,c=1-S.cpl/100,gn=S.bk==12?5*Math.max(1,E.f/2.25):0;if(w<=0&&c<=0&&!gn)return o;var fl=1+(Math.random()-.5)*c*.6,ns=4*w+3*c+gn;for(var i=0;i<SW;i++){var v=o[i]*fl+Math.random()*ns;o[i]=v<E.rj?0:Math.min(100,v)}return o};
+var DS={hz:90,hd:1,fps:0},DET=0,FP={c:0,t:performance.now()};
+try{var DL=JSON.parse(localStorage.getItem('wut2d')||'{}');if([0,30,60,72,90,120,144].indexOf(DL.hz)>=0)DS.hz=DL.hz;if(DL.hd===0)DS.hd=0;if(DL.fps===1)DS.fps=1}catch(e){}
+function dsv(){try{localStorage.setItem('wut2d',JSON.stringify(DS))}catch(e){}}
+function dinf(){var e=$('dinfo');if(e)e.textContent='Screen is drawn at '+cv.width+'\u00d7'+cv.height+' pixels. Target: '+(DS.hz?DS.hz+' fps':'every screen refresh')+'.'+(DS.det?' Detected screen: about '+DS.det+' Hz.':'')+' Changed phone? Tap Detect.'}
+function fit(){var r=cv.getBoundingClientRect(),d=Math.min(3,window.devicePixelRatio||1),w=DS.hd?Math.min(1920,Math.max(640,Math.round(r.width*d))):640;w=Math.round(w/4)*4;if(cv.width!==w){cv.width=w;cv.height=w*3/4}dinf()}
+var hzs=$('hz'),hdb=$('hd'),fpb=$('fpsb'),fe=$('fpsv');hzs.value=String(DS.hz);hdb.checked=!!DS.hd;fpb.checked=!!DS.fps;fe.hidden=!DS.fps;
+hzs.onchange=function(){DS.hz=+hzs.value;dsv();dinf()};
+hdb.onchange=function(){DS.hd=hdb.checked?1:0;dsv();fit()};
+fpb.onchange=function(){DS.fps=fpb.checked?1:0;dsv();fe.hidden=!DS.fps};
+$('hzd').onclick=function(){var b=this,ts=[];b.textContent='Measuring...';b.disabled=true;DET=1;(function m(t){ts.push(t);if(ts.length<75){requestAnimationFrame(m);return}var d=[];for(var i=1;i<ts.length;i++)d.push(ts[i]-ts[i-1]);d.sort(function(a,c){return a-c});var hz=1000/d[d.length>>1],O=[30,60,72,90,120,144],bs=O[0];O.forEach(function(o){if(Math.abs(o-hz)<Math.abs(bs-hz))bs=o});DS.det=Math.round(hz);DS.hz=bs;hzs.value=String(bs);dsv();DET=0;b.textContent='Detect';b.disabled=false;dinf()})(performance.now())};
+setInterval(function(){var n=performance.now();if(DS.fps)fe.textContent=Math.round(FP.c*1000/(n-FP.t))+' fps \u00b7 '+cv.width+'\u00d7'+cv.height;FP.c=0;FP.t=n},500);
+try{new ResizeObserver(fit).observe(cv)}catch(e){window.addEventListener('resize',fit)}
+window.addEventListener('orientationchange',fit);fit();
+setTimeout(function(){var s=$('spl');if(!s)return;s.style.opacity=0;setTimeout(function(){s.remove()},450)},1100);
+var fsb=$('fsb'),fsm=$('fsm'),wlk=$('wlk'),WL=null;
+function fsn(m){fsm.textContent=m}
+fsb.onclick=function(){var d=document,e=d.documentElement,no=function(){fsn('Fullscreen is blocked here. It works when the app is installed to the home screen (a later step).')};try{if(d.fullscreenElement){d.exitFullscreen()}else if(e.requestFullscreen){e.requestFullscreen().catch(no)}else no()}catch(x){no()}};
+document.addEventListener('fullscreenchange',function(){fsb.textContent=document.fullscreenElement?'Exit':'Enter';setTimeout(fit,200)});
+function wla(){try{if(!navigator.wakeLock)throw 0;navigator.wakeLock.request('screen').then(function(l){WL=l;l.addEventListener('release',function(){WL=null})}).catch(wlf)}catch(x){wlf()}}
+function wlf(){wlk.checked=false;try{localStorage.setItem('wut2w','0')}catch(e){}fsn('Keep screen on is not available in this browser or here.')}
+wlk.onchange=function(){try{localStorage.setItem('wut2w',wlk.checked?'1':'0')}catch(e){}if(wlk.checked)wla();else if(WL){WL.release();WL=null}};
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&wlk.checked&&!WL)wla()});
+try{if(localStorage.getItem('wut2w')==='1'){wlk.checked=true;wla()}}catch(e){}
+function frame(t){
+requestAnimationFrame(frame);
+if(DET)return;var FI=DS.hz?1000/DS.hz:0;if(FI){if(!frame.n)frame.n=t;if(t<frame.n-1.5)return;frame.n+=FI;if(frame.n<t)frame.n=t}FP.c++;hits=[];
+var K=cv.width/640;cx.setTransform(K,0,0,K,0,0);R(0,0,640,480,'#0a0f14');
+if(!S.on){R(0,0,640,480,'#1a201d');T('Press the power key',320,240,20,'#4f5c54','center');return}
+if(t-S.bt<1500){R(0,0,640,480,'#06121c');T('Wazeer’s UT Machine',320,220,34,'#5fd14e','center',1);T('Ultrasonic flaw detector',320,262,16,'#9fb4c9','center');T('Version 0.3.0',320,292,13,'#5f7384','center');return}
+if(!apd){apSC();apd=1}if(S.pg){drawPg();return}
+var F=S.full,SX=44,SW=F?584:472,SY=F?34:96,SH=F?348:290,gs=S.ref+S.scan,gf=Math.pow(10,(gs-60.7)/20);
+if(!F){
+R(6,4,200,24,'#d8f0fa');T(S.cur>=0&&S.files[S.cur]?S.files[S.cur].n+'  OPEN':'WZ'+pad(S.fid)+'  NEW',14,16,14,'#0a2a3a',0,1);T('ID',300,16,14,'#7fd2f2','right',1);R(308,4,208,24,'#d8f0fa');T(S.idt,316,16,14,'#0a2a3a');
+var an=S.ang>0,sl=[[6,32,'1SA'],[6,62,an?'1DA':'1A%'],[212,32,an?'1A%':'2SA'],[212,62,an?'1RA':'2A%'],[408,32,S.don&&S.dpts.length>1?'dB':an?'2SA':'']];
+sl.forEach(function(s,i){R(s[0],s[1],30,26,CY);T(s[2],s[0]+15,s[1]+13,13,'#fff','center',1);var w=i<2?166:i<4?166:104;R(s[0]+32,s[1],w,26,'#05090d');cx.strokeStyle='#2b4c60';cx.strokeRect(s[0]+32.5,s[1]+.5,w-1,25)});
+R(408+32,62,104,26,'#05090d');
+var q1=S.st1&&MEAS.g1,q2=S.st2&&MEAS.g2,rr=S.ang*Math.PI/180,f1=function(q,fn){return q?fn(q):'---'},
+vl=an?[f1(q1,function(m){return m.sa.toFixed(2)}),f1(q1,function(m){return DAv(m.sa).toFixed(2)}),f1(q1,function(m){return m.a.toFixed(1)}),f1(q1,function(m){return (m.sa*Math.sin(rr)-S.xv).toFixed(2)}),f1(q2,function(m){return m.sa.toFixed(2)})]:[f1(q1,function(m){return m.sa.toFixed(2)}),f1(q1,function(m){return m.a.toFixed(1)}),f1(q2,function(m){return m.sa.toFixed(2)}),f1(q2,function(m){return m.a.toFixed(1)}),(S.tk&&q1&&q2)?(q2.sa-q1.sa).toFixed(2):''],
+vp=[[200,45],[200,75],[406,45],[406,75],[538,45]];if(S.don&&S.dpts.length>1)vl[4]=q1?(20*Math.log10(q1.a/Math.max(.01,dacAt(q1.sa)*dsc()*Math.pow(10,S.dac/20)))).toFixed(1):'---';if(S.awo)vl=awsv(q1,sl);else if(S.dgo)vl=dgsv(q1,sl,vl);if(!S.awo&&!S.dgo){var ti=an?[0,1,3]:[0,2],ai=an?[2]:[1,3];vl=vl.map(function(v,i){var f=parseFloat(v);if(isNaN(f))return v;if(ti.indexOf(i)>=0)return f.toFixed(S.thr?1:2);if(ai.indexOf(i)>=0)return f.toFixed(S.pcr?1:0);return v})}
+vl.forEach(function(v,i){T(v,vp[i][0],vp[i][1],15,'#7dff9c','right',1)});
+var bx=[['Ref',(S.ref.toFixed(1)+(S.scan<0?'':'+')+S.scan.toFixed(1)+'dB'),'ref',S.sel=='gain'||S.sel=='ref',96],['Range',S.range.toFixed(2),'range',S.sel=='range',0],['Delay',S.delay.toFixed(2),'delay',S.sel=='delay',0]];
+var by=32;bx.forEach(function(b,i){R(544,by,88,50,b[3]?'#ffe066':CY);T(b[0],588,by+14,13,b[3]?'#222':'#fff','center',1);T(b[1],588,by+36,16,b[3]?'#222':'#fff','center',1);hits.push({x:544,y:by,w:88,h:50,k:i?(i==1?'range':'__d'):'__r'});by+=54});
+hits=hits.filter(function(h){return h.k.indexOf('__')<0});
+var g=G[S.grp];
+for(var i=0;i<5;i++){var y=198+i*38,lab=g.f[i],on=lab&&S.fs==i;box(544,y,88,34,on?'#6fd98a':(lab?CY:CYD),'f'+i);if(lab){var ls=lab.split('\n');ls.forEach(function(s,j){T(s,588,y+(ls.length>1?10+j*14:17),13,on?'#06361c':'#fff','center',1)})}}
+}
+// scope
+R(SX,SY,SW,SH,SC.bg);
+for(var i=0;i<=5;i++){var yy=SY+SH-i*SH/5;T(String(i*20),SX-4,yy,11,'#9fd8f0','right')}
+cx.strokeStyle=SC.gr;cx.lineWidth=1;cx.setLineDash([1,5]);
+for(var i=0;i<=5;i++){var yy2=SY+SH-i*SH/5;cx.beginPath();cx.moveTo(SX,yy2);cx.lineTo(SX+SW,yy2);cx.stroke()}
+for(var i=1;i<5;i++){var xx=SX+i*SW/5;cx.beginPath();cx.moveTo(xx,SY);cx.lineTo(xx,SY+SH);cx.stroke()}
+cx.setLineDash([]);
+if(!S.frz||!tr.length||tr.length!=SW){tr=ENG.trace(SW);if(S.pm||S.ph)for(var i=0;i<SW;i++)env[i]=Math.max(env[i]||0,tr[i])}
+MEAS.g1=S.st1?GM(S.g1s,S.g1w,S.g1t,S.m1,SW):null;MEAS.g2=S.st2?GM(S.g2s+(S.tk&&MEAS.g1?MEAS.g1.sa:0),S.g2w,S.g2t,S.m2,SW):null;
+var ld=document.querySelectorAll('.led i');ld[0].style.background=AL(1)?'#e53935':'#d7dadc';ld[1].style.background=AL(2)?'#e53935':'#d7dadc';
+var ppx=SH/100;
+if((S.pm||S.ph)&&env.length){cx.strokeStyle=S.ph?'#f0c040':'#38c8ff';cx.lineWidth=1;cx.beginPath();for(var i=0;i<SW;i++){var y3=SY+SH-(env[i]||0)*ppx;i?cx.lineTo(SX+i,y3):cx.moveTo(SX,y3)}cx.stroke()}
+cx.strokeStyle=SC.tr;cx.lineWidth=1.4;cx.beginPath();
+if(E.rc==3){var rfm=SY+SH/2,rfv=Math.max(1,S.vel)/1000,NS=6;cx.lineWidth=1.1;for(var i=0;i<(SW-1)*NS;i++){var rfu=i/NS,r0=Math.floor(rfu),rfr=rfu-r0,rfA=tr[r0]*(1-rfr)+tr[Math.min(SW-1,r0+1)]*rfr,rft=2*(S.delay+rfu/(SW-1)*S.range)/rfv,y4=rfm-rfA*Math.sin(2*Math.PI*E.f*rft)*ppx/2;i?cx.lineTo(SX+rfu,y4):cx.moveTo(SX,y4)}}
+else for(var i=0;i<SW;i++){var y4=SY+SH-tr[i]*ppx;i?cx.lineTo(SX+i,y4):cx.moveTo(SX,y4)}
+cx.stroke();
+var gx1=SX+(S.g1s-S.delay)/S.range*SW,gx2=gx1+S.g1w/S.range*SW,gy=SY+SH-S.g1t*ppx;
+if(S.st1&&gx2>SX&&gx1<SX+SW){var a1=cl(gx1,SX,SX+SW),a2=cl(gx2,SX,SX+SW);cx.strokeStyle='#ff3b4e';cx.lineWidth=4;cx.beginPath();cx.moveTo(a1,gy);cx.lineTo(a2,gy);cx.stroke();cx.lineWidth=2;if(gx1>=SX){cx.beginPath();cx.moveTo(a1,gy-7);cx.lineTo(a1,gy+7);cx.stroke()}if(gx2<=SX+SW){cx.beginPath();cx.moveTo(a2,gy-7);cx.lineTo(a2,gy+7);cx.stroke()}}
+if(S.st2){var h1=SX+(S.g2s+(S.tk&&MEAS.g1?MEAS.g1.sa:0)-S.delay)/S.range*SW,h2=h1+S.g2w/S.range*SW,hy=SY+SH-S.g2t*ppx;if(h2>SX&&h1<SX+SW){var b1=cl(h1,SX,SX+SW),b2=cl(h2,SX,SX+SW);cx.strokeStyle='#3f8cff';cx.lineWidth=4;cx.beginPath();cx.moveTo(b1,hy);cx.lineTo(b2,hy);cx.stroke()}}
+if(S.don&&S.dpts.length>1){var dk=dsc()*Math.pow(10,S.dac/20);[[1,'#35d0ff',0],[.5,'#35d0ff',1],[.2,'#1b8fb3',1]].forEach(function(q){if(S.dvw==1&&q[0]<1)return;cx.strokeStyle=q[1];cx.lineWidth=q[2]?1.2:2;cx.setLineDash(q[2]?[5,4]:[]);cx.beginPath();for(var ii=0;ii<SW;ii+=3){var dq=dacAt(S.delay+ii/(SW-1)*S.range)*dk*q[0];if(S.dvw==1)dq=80*q[0];var yq=SY+SH-Math.min(dq,100)*ppx;ii?cx.lineTo(SX+ii,yq):cx.moveTo(SX,yq)}cx.stroke()});cx.setLineDash([])}
+if(S.dgo&&S.dgs>0){cx.strokeStyle='#ffd166';cx.lineWidth=1.5;cx.setLineDash([2,3]);cx.beginPath();for(var iv=0;iv<SW;iv+=3){var av=avg(S.delay+iv/(SW-1)*S.range),ya=SY+SH-Math.min(av,100)*ppx;iv?cx.lineTo(SX+iv,ya):cx.moveTo(SX,ya)}cx.stroke();cx.setLineDash([])}
+// distance bar
+R(SX,SY+SH+2,SW,16,'#f0b4dc');
+for(var i=0;i<=5;i++){var v=(S.delay+i*S.range/5).toFixed(1);T(v,i==5?SX+SW-2:SX+i*SW/5+2,SY+SH+10,10,'#5a1f48',i==5?'right':'left',1)}
+// flags
+var fl=['mm'];if(S.sec)fl.push('2ND');if(S.frz)fl.push('FRZ');if(S.pm)fl.push('PM');if(S.ph)fl.push('PH');if(S.full)fl.push('FULL');if(S.zm)fl.push('ZOOM');if(E.rc==3)fl.push('RF');
+if(!F){fl.forEach(function(s,i){T(s,SX+SW+13,SY+8+i*14,9,'#9fd8f0','center',1)});
+R(SX+SW-2,SY+SH-18,26,14,CY);T((S.grp+1)+'/5',SX+SW+11,SY+SH-11,10,'#fff','center',1);
+if(!G[S.grp].f.length)T('Menu '+(S.grp+1)+'/5 has no items',SX+8,SY+14,12,'#ffe066')}
+else{fl.forEach(function(s,i){T(s,SX+SW-24,SY+10+i*13,9,'#9fd8f0','center',1)})}
+var gsel={g1s:'G1 Start',g1w:'G1 Width',g1t:'G1 Level',g2s:'G2 Start',g2w:'G2 Width',g2t:'G2 Level'}[S.sel];
+if(gsel){var vv=S.sel[2]=='t'?S[S.sel].toFixed(0)+' %':S[S.sel].toFixed(2);R(SX+6,SY+SH-26,200,22,CY);T(gsel+'  '+vv,SX+12,SY+SH-15,13,'#fff',0,1)}
+// parameters
+var g3=G[S.grp],pw=(640-12-6*4)/7;
+for(var i=0;i<7;i++){var it=g3.p[i]||{},x=6+i*(pw+4),y=410;
+if(it.bt){box(x,y,pw,58,CY,'p'+i);T(it.l,x+pw/2,y+29,14,'#fff','center',1)}
+else{var on=it.id&&S.sel==it.id;box(x,y,pw,24,it.l?CY:CYD,'p'+i);if(it.l)T(it.l,x+pw/2,y+12,12,'#fff','center',1);
+R(x,y+24,pw,34,on?'#6fd98a':(it.l?'#f4fafc':CYD));hits.push({x:x,y:y+24,w:pw,h:34,k:'p'+i});
+if(it.l)T(it.id?(PI[it.id]?pf(it.id):it.fm(S[it.id])):it.tx,x+pw/2,y+41,13,'#0a2a3a','center',1)}}
+if(performance.now()<S.tt){var tw=cx.measureText(S.toast).width;R(320-130,SY+SH/2-16,260,32,'rgba(10,30,45,.92)');cx.strokeStyle=CY;cx.strokeRect(190.5,SY+SH/2-15.5,259,31);T(S.toast,320,SY+SH/2,14,'#fff','center',1)}
+}
+requestAnimationFrame(frame);
+})();
+</script>
+<script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
+</body>
+</html>
